@@ -1,4 +1,4 @@
-/* Automatisch erzeugt mit foundry/bauen.py aus charaktergenerator/style.css */
+/* Automatisch erzeugt mit system/foundry/bauen.py aus system/charaktergenerator/style.css */
 @font-face { font-family: "Alegreya"; src: url("../schrift/Alegreya-400.woff2") format("woff2"); font-weight: 400 500; font-style: normal; font-display: swap; }
 @font-face { font-family: "Alegreya"; src: url("../schrift/Alegreya-700.woff2") format("woff2"); font-weight: 600 800; font-style: normal; font-display: swap; }
 @font-face { font-family: "Alegreya"; src: url("../schrift/Alegreya-400-kursiv.woff2") format("woff2"); font-weight: 400 800; font-style: italic; font-display: swap; }
@@ -356,6 +356,8 @@
 .midgard-cmt.midgard-cmt .dialog {background: var(--flaeche); color: var(--text); padding: 0 1.4rem 1.2rem; max-width: 440px; width: 100%; font: 17px/1.5 var(--schrift-text);}
 .midgard-cmt.midgard-cmt .dialog > h3:first-child {margin: 0 -1.4rem 1rem; padding: .55rem 1.4rem; background: var(--akzent); color: var(--auf-akzent); font-size: 1.15rem;}
 .midgard-cmt.midgard-cmt .dialog.breit {max-width: 660px;}
+.midgard-cmt.midgard-cmt .dialog {max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box;}
+.midgard-cmt.midgard-cmt .dialog > .knopfreihe {position: sticky; bottom: 0; z-index: 1; margin: .9rem -1.4rem 0; padding: .7rem 1.4rem; background: inherit;}
 .midgard-cmt.midgard-cmt .dialog textarea {font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem;}
 .midgard-cmt.midgard-cmt .dialog .feld {margin: .6rem 0;}
 .midgard-cmt.midgard-cmt .daten-knoepfe {display: flex; flex-direction: column; gap: .55rem; margin: .7rem 0 1rem;}
@@ -518,6 +520,10 @@
 }
 .midgard-cmt.midgard-cmt .seitenleiste ol button.schritt-gesperrt {opacity: .55;}
 .midgard-cmt.midgard-cmt .sperre-hinweis {margin: 0 0 1rem; padding: .6rem .9rem;}
+.midgard-cmt.midgard-cmt .sperre-hinweis.warnung {padding-left: 2.6rem;}
+.midgard-cmt.midgard-cmt .sperre-hinweis.warnung::before {top: .6rem; transform: none;}
+.midgard-cmt.midgard-cmt .sperre-hinweis > p {margin: 0 0 .5rem;}
+.midgard-cmt.midgard-cmt .sperre-hinweis > p:last-child {margin-bottom: 0;}
 .midgard-cmt.midgard-cmt div.gesperrt {opacity: .6; filter: grayscale(.4);}
 .midgard-cmt.midgard-cmt .neuanfang {display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;}
 .midgard-cmt.midgard-cmt .neuanfang .info {margin: 0; flex: 1;}
@@ -541,100 +547,155 @@
 .midgard-cmt.midgard-cmt .fert-tab td.herkunft {white-space: normal; width: 7.5rem; color: var(--leise);}
 .midgard-cmt.midgard-cmt .fert-tab .wert-eingabe input, .midgard-cmt.midgard-cmt .fert-tab .pp-eingabe {width: 3.6em; text-align: right;}
 .midgard-cmt.midgard-cmt .kopfdaten .wert-eingabe input {width: 6.5em;}
-.midgard-cmt.midgard-cmt .lernbaum {--kante: 0 -2px 0 0 var(--rand), 0 2px 0 0 var(--rand), -2px 0 0 0 var(--rand), 2px 0 0 0 var(--rand); container-type: inline-size;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-kopf {display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem 1rem; margin-bottom: .6rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-stamm {display: flex; align-items: center; gap: .7rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-stamm > div {display: flex; flex-direction: column;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-stamm strong {font-family: var(--schrift-titel); font-size: 1.15rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-stamm-knoten, .midgard-cmt.midgard-cmt .lernbaum .lb-ast-knoten {display: inline-grid; place-items: center; flex: 0 0 auto; font-family: var(--schrift-kapitaelchen); font-weight: 700;
-  box-shadow: var(--kante), inset 0 -3px 0 0 rgba(0, 0, 0, .25);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-stamm-knoten {width: 2.6rem; height: 2.6rem; font-size: 1.35rem; background: var(--rahmen); color: var(--rahmen-text);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-steuerung {display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-steuerung .schalter {margin: 0;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ausgeblendet {margin-top: 1rem; padding: .6rem .8rem; border-top: 1px dashed var(--linie); color: var(--leise); font-size: .9rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ausgeblendet p {margin: 0 0 .5rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ausgeblendet strong {color: var(--text);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-umschalter {display: inline-flex; gap: 0;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-umschalter button {margin: 2px 0 2px 2px; padding: .2rem .6rem; font-size: .9rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-umschalter button.aktiv {background: var(--akzent); color: var(--auf-akzent);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-legende {display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; list-style: none; margin: 0 0 1rem; padding: 0; font-size: .85rem; color: var(--leise);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-legende li {display: inline-flex; align-items: center; gap: .45rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-legende .lb-knoten {width: .95rem; height: .95rem; min-width: 0;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-aeste {display: flex; flex-direction: column; gap: 1.1rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast {--ast: var(--f, var(--akzent)); --ast-hell: var(--fh, var(--akzent-hell)); --ast-text: var(--ft, var(--auf-akzent));}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast.f1 {--f: var(--a6); --fh: var(--a6h); --ft: var(--a6t);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast.f2 {--f: var(--a4); --fh: var(--a4h); --ft: var(--a4t);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast.f3 {--f: var(--a2); --fh: var(--a2h); --ft: var(--a2t);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast.f4 {--f: var(--a7); --fh: var(--a7h); --ft: var(--a7t);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast.f5 {--f: var(--a5); --fh: var(--a5h); --ft: var(--a5t);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast.f6 {--f: var(--a1); --fh: var(--a1h); --ft: var(--a1t);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast.f7 {--f: var(--a3); --fh: var(--a3h); --ft: var(--a3t);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast-kopf {display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast-knoten {width: 2rem; height: 2rem; font-size: 1.05rem; background: var(--ast); color: var(--ast-text);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast-kopf h3 {margin: 0; font-size: 1.1rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast-kopf h3 small {font-family: var(--schrift-text); font-weight: 400;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast-stand {margin-left: auto; font-size: .85rem; color: var(--leise);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-zweige {list-style: none; margin: 0 0 0 .9rem; padding: .35rem 0 0 1.1rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-zweig {position: relative; display: grid; grid-template-columns: minmax(9.5rem, 15rem) minmax(0, 1fr); align-items: center; gap: .3rem .8rem;
-  padding: .28rem .4rem; margin: 0 0 .15rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-zweig::before {content: ""; position: absolute; left: -1.1rem; top: 50%; width: .9rem; border-top: 3px solid var(--ast);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-zweig::after {content: ""; position: absolute; left: -1.1rem; top: -.15rem; bottom: 0; border-left: 3px solid var(--ast);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-zweig:first-child::after {top: -.35rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-zweig:last-child::after {bottom: calc(50% - 3px);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-zweig.gelernt {background: color-mix(in srgb, var(--ast-hell) 70%, transparent);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-zweig.gesperrt {opacity: .55;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-zweig.gesperrt .lb-name strong {text-decoration: line-through; text-decoration-thickness: 1px;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-name {display: flex; flex-direction: column; min-width: 0;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-name strong {font-weight: 700; line-height: 1.2;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-merkmale {display: flex; flex-wrap: wrap; gap: .1rem .45rem; font-size: .78rem; color: var(--leise);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-aktuell {font-weight: 700; color: var(--text);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-kosten {padding: 0 .3rem; font-weight: 700; color: var(--auf-akzent); background: var(--akzent);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-kosten.k10 {background: var(--gut);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-kosten.k30 {background: var(--warn);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-kosten.k40 {background: var(--schlecht);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-kette {display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 0; list-style: none; margin: 0; padding: 0;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-kette li {display: flex; align-items: center;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-kette li + li::before {content: ""; width: .5rem; border-top: 2px dotted var(--linie);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-kette li.verbunden::before {border-top: 3px solid var(--ast);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten {position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-  min-width: 1.85rem; height: 1.85rem; margin: 0 2px; padding: 0 .15rem; font-family: var(--schrift-titel); font-size: .85rem; line-height: 1;
-  color: var(--leise); background: var(--grund); box-shadow: var(--kante); cursor: default; transform: none;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten .lb-zahl {font-size: .75rem; color: inherit; opacity: .85;}
-.midgard-cmt.midgard-cmt .lernbaum button.lb-knoten {cursor: pointer;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.gelernt {background: var(--ast, var(--akzent)); color: var(--ast-text, var(--auf-akzent)); font-weight: 700;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.teilweise {background: linear-gradient(135deg, var(--ast, var(--akzent)) 50%, var(--grund) 50%); color: var(--text); font-weight: 700;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.lernbar {background: var(--flaeche); color: var(--gut); font-weight: 700;
-  box-shadow: 0 -2px 0 0 var(--gut), 0 2px 0 0 var(--gut), -2px 0 0 0 var(--gut), 2px 0 0 0 var(--gut), 0 0 0 5px color-mix(in srgb, var(--gut) 25%, transparent);
-  animation: lb-leuchten 2.4s ease-in-out infinite;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.gold {background: var(--flaeche); color: var(--text); font-weight: 700;
-  box-shadow: 0 -2px 0 0 var(--gold), 0 2px 0 0 var(--gold), -2px 0 0 0 var(--gold), 2px 0 0 0 var(--gold), 0 0 0 5px color-mix(in srgb, var(--gold) 30%, transparent);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.gold::after {content: "GS"; position: absolute; right: -4px; top: -7px; padding: 0 2px; font-size: .7rem; line-height: 1.1; background: var(--gold); color: #1f1608;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.teuer {color: var(--leise); box-shadow: 0 -2px 0 0 var(--leise), 0 2px 0 0 var(--leise), -2px 0 0 0 var(--leise), 2px 0 0 0 var(--leise);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.spaeter {opacity: .5; box-shadow: 0 -1px 0 0 var(--linie), 0 1px 0 0 var(--linie), -1px 0 0 0 var(--linie), 1px 0 0 0 var(--linie); background: transparent;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.gesperrt {opacity: .45; background: repeating-linear-gradient(45deg, transparent 0 3px, var(--linie) 3px 4px); box-shadow: 0 -1px 0 0 var(--leise), 0 1px 0 0 var(--leise), -1px 0 0 0 var(--leise), 1px 0 0 0 var(--leise);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.neu {min-width: 2.4rem; outline: 2px solid var(--gold); outline-offset: 2px;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.neu.gesperrt, .midgard-cmt.midgard-cmt .lernbaum .lb-knoten.neu.teuer {outline-color: var(--linie);}
-.midgard-cmt.midgard-cmt .lernbaum button.lb-knoten:hover, .midgard-cmt.midgard-cmt .lernbaum button.lb-knoten:focus-visible {filter: brightness(1.12); outline: 3px dashed var(--akzent); outline-offset: 3px;}
-.midgard-cmt.midgard-cmt .lernbaum button.lb-knoten:active {transform: translate(1px, 1px);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.korrektur {cursor: pointer; animation: none; outline: 2px dashed var(--warn); outline-offset: 2px;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.korrektur:hover, .midgard-cmt.midgard-cmt .lernbaum .lb-knoten.korrektur:focus-visible {outline: 3px solid var(--warn); filter: brightness(1.12);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-vergessen {margin: 0 0 0 .5rem; padding: 0 .4rem; font-size: .72rem; font-weight: 700; color: var(--warn); background: transparent; box-shadow: 0 0 0 1px var(--warn); vertical-align: middle;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-korrektur-hinweis {margin: -.4rem 0 1rem; padding: .45rem .7rem; font-size: .9rem; background: var(--warn-grund); color: var(--text);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-korrektur-schalter {color: var(--warn); font-weight: 700;}
-@keyframes lb-leuchten { 50% { box-shadow: 0 -2px 0 0 var(--gut), 0 2px 0 0 var(--gut), -2px 0 0 0 var(--gut), 2px 0 0 0 var(--gut), 0 0 0 7px color-mix(in srgb, var(--gut) 12%, transparent); } }
-@media (prefers-reduced-motion: reduce) {
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.lernbar {animation: none;}
+.midgard-cmt.midgard-cmt .lernstern {--ls-lernbar: var(--a3); --ls-pp: var(--gut); --ls-tot: var(--schlecht); --ls-offen: color-mix(in srgb, var(--leise) 70%, var(--flaeche)); --ls-faden: color-mix(in srgb, var(--linie) 75%, var(--leise));}
+.midgard-cmt.midgard-cmt .lernstern .lsf-0 {--ls-f: var(--a1);}
+.midgard-cmt.midgard-cmt .lernstern .lsf-1 {--ls-f: var(--a2);}
+.midgard-cmt.midgard-cmt .lernstern .lsf-2 {--ls-f: color-mix(in srgb, var(--a3) 60%, var(--leise));}
+.midgard-cmt.midgard-cmt .lernstern .lsf-3 {--ls-f: color-mix(in srgb, var(--a4) 65%, var(--a3));}
+.midgard-cmt.midgard-cmt .lernstern .lsf-4 {--ls-f: var(--a5);}
+.midgard-cmt.midgard-cmt .lernstern .lsf-5 {--ls-f: var(--a6);}
+.midgard-cmt.midgard-cmt .lernstern .lsf-6 {--ls-f: var(--a7);}
+.midgard-cmt.midgard-cmt .lernstern .lsf-7 {--ls-f: color-mix(in srgb, var(--a1) 50%, var(--a7));}
+.midgard-cmt.midgard-cmt .lernstern .lsf-8 {--ls-f: color-mix(in srgb, var(--a2) 55%, var(--leise));}
+.midgard-cmt.midgard-cmt .lernstern .lsf-9 {--ls-f: var(--leise);}
+.midgard-cmt.midgard-cmt .lernstern .lsf-10 {--ls-f: color-mix(in srgb, var(--leise) 60%, var(--text));}
+.midgard-cmt.midgard-cmt .lernstern .ls-steuerung {display: flex; flex-direction: column; align-items: center; gap: .35rem; margin-bottom: .5rem;}
+.midgard-cmt.midgard-cmt .lernstern .ls-stufen {display: flex; padding: 2px; border-radius: var(--radius); background: var(--rahmen); box-shadow: inset 0 0 0 1px var(--gold-dunkel); max-width: 100%;}
+.midgard-cmt.midgard-cmt .lernstern .ls-stufen button {margin: 0; border: 0; background: none; box-shadow: none; color: var(--rahmen-text); opacity: .75; min-height: 38px; padding: .3rem 1rem; border-radius: 3px; font-family: var(--schrift-titel);}
+.midgard-cmt.midgard-cmt .lernstern .ls-stufen button strong {color: var(--gold); padding-right: .45rem;}
+.midgard-cmt.midgard-cmt .lernstern .ls-stufen button.aktiv {opacity: 1; background: var(--rahmen-hell); box-shadow: inset 0 -2px 0 var(--rahmen-text);}
+.midgard-cmt.midgard-cmt .lernstern .ls-pfad {display: flex; gap: .5rem; align-items: center; color: var(--leise); min-height: 1.5rem;}
+.midgard-cmt.midgard-cmt .lernstern .ls-pfad strong {color: var(--text); font-weight: 500;}
+.midgard-cmt.midgard-cmt .lernstern .ls-stern {position: relative; width: min(100%, 78vh, 1000px); aspect-ratio: 1 / 1; margin: 0 auto; overflow: hidden; border-radius: var(--radius);
+  background: radial-gradient(circle at center, var(--flaeche) 0, color-mix(in srgb, var(--flaeche) 55%, var(--grund)) 50%, var(--grund) 85%);
+  box-shadow: inset 0 0 0 2px var(--rand), inset 0 0 0 3px var(--gold-dunkel), var(--hebung);}
+.midgard-cmt.midgard-cmt .lernstern svg {position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none;}
+.midgard-cmt.midgard-cmt .lernstern svg text {font-family: var(--schrift-text); fill: var(--text); text-anchor: middle; dominant-baseline: central;}
+.midgard-cmt.midgard-cmt .lernstern .ls-ring {fill: none; stroke: var(--linie); stroke-width: 2; stroke-dasharray: 6 10;}
+.midgard-cmt.midgard-cmt .lernstern .ls-zone {fill: var(--ls-f); fill-opacity: .2; stroke: var(--ls-f); stroke-opacity: .6; stroke-width: 6; cursor: pointer;}
+.midgard-cmt.midgard-cmt .lernstern .ls-zone:focus-visible {outline: none; fill-opacity: .4;}
+.midgard-cmt.midgard-cmt .lernstern .ls-saum {fill: none; stroke: var(--ls-f); stroke-width: 14; stroke-linecap: round; stroke-opacity: .85;}
+.midgard-cmt.midgard-cmt .lernstern .ls-bereichsname {fill: var(--text); font-family: var(--schrift-kapitaelchen); font-size: 100px; font-weight: 700; cursor: pointer; paint-order: stroke; stroke: var(--flaeche); stroke-width: 6px; stroke-linejoin: round;}
+.midgard-cmt.midgard-cmt .lernstern .ls-mitte {fill: var(--rahmen); stroke: var(--gold); stroke-width: 4;}
+.midgard-cmt.midgard-cmt .lernstern .ls-mitte-innen {fill: none; stroke: var(--gold); stroke-opacity: .35; stroke-width: 2;}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-mitte-titel {fill: var(--rahmen-text); font-family: var(--schrift-kapitaelchen); font-size: 84px; font-weight: 700;}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-mitte-text {fill: var(--rahmen-text); font-size: 38px;}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-mitte-klein {fill: var(--rahmen-text); opacity: .7; font-size: 28px;}
+.midgard-cmt.midgard-cmt .lernstern .ls-faden {stroke: var(--ls-faden); stroke-width: 3;}
+.midgard-cmt.midgard-cmt .lernstern .ls-faden-gelernt {stroke: var(--ls-f); stroke-width: 4; stroke-opacity: .85;}
+.midgard-cmt.midgard-cmt .lernstern .ls-pp-belag {stroke: var(--ls-pp); stroke-width: 7; stroke-linecap: round;}
+.midgard-cmt.midgard-cmt .lernstern .ls-raute {fill: var(--flaeche); stroke: var(--ls-f); stroke-width: 2;}
+.midgard-cmt.midgard-cmt .lernstern .ls-kette.gelernt .ls-raute {fill: var(--ls-f);}
+.midgard-cmt.midgard-cmt .lernstern .ls-pp-scheibe circle {fill: var(--ls-pp); stroke: var(--flaeche); stroke-width: 3;}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-pp-scheibe text {fill: var(--flaeche); font-size: 15px; font-weight: 700;}
+.midgard-cmt.midgard-cmt .lernstern .ls-perle {cursor: pointer;}
+.midgard-cmt.midgard-cmt .lernstern .ls-perle .k {r: 12px; fill: var(--flaeche); stroke: var(--ls-offen); stroke-width: 2.4;}
+.midgard-cmt.midgard-cmt .lernstern .ls-perle[data-art="gelernt"] .k, .midgard-cmt.midgard-cmt .lernstern .ls-perle[data-art="teilweise"] .k {fill: var(--ls-f); stroke: var(--ls-f);}
+.midgard-cmt.midgard-cmt .lernstern .ls-perle[data-art="lernbar"] .k, .midgard-cmt.midgard-cmt .lernstern .ls-perle[data-art="gold"] .k {stroke: var(--ls-lernbar); stroke-width: 3;}
+.midgard-cmt.midgard-cmt .lernstern .ls-perle[data-art="gold"] .k {stroke-dasharray: 5 3;}
+.midgard-cmt.midgard-cmt .lernstern .ls-perle[data-art="frei"] .k {stroke: var(--ls-pp); stroke-width: 3;}
+.midgard-cmt.midgard-cmt .lernstern .ls-perle[data-art="gesperrt"] .k {stroke-dasharray: 2 3;}
+.midgard-cmt.midgard-cmt .lernstern .ls-glanz {fill: none; stroke: var(--ls-lernbar); stroke-width: 2.5; opacity: .75;}
+.midgard-cmt.midgard-cmt .lernstern .ls-perle[data-art="frei"] .ls-glanz {stroke: var(--ls-pp);}
+.midgard-cmt.midgard-cmt .lernstern .ls-treffer {fill: transparent; stroke: none; pointer-events: all;}
+.midgard-cmt.midgard-cmt .lernstern .ls-perle:focus-visible {outline: none;}
+.midgard-cmt.midgard-cmt .lernstern .ls-perle:focus-visible .k {stroke: var(--text); stroke-width: 4;}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-wert text {font-size: 11px; font-weight: 700; fill: var(--leise);}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-perle[data-art="gelernt"] .ls-wert text, .midgard-cmt.midgard-cmt .lernstern svg .ls-perle[data-art="teilweise"] .ls-wert text {fill: var(--flaeche);}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-perle:is([data-art="lernbar"], [data-art="gold"], [data-art="frei"]) .ls-wert text {fill: var(--text);}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-kosten text {font-size: 12.5px; font-weight: 700; fill: var(--text); paint-order: stroke; stroke: var(--flaeche); stroke-width: 3px; stroke-linejoin: round;}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-kosten text.ls-gold {font-weight: 400;}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-kosten.lernbar text {fill: var(--ls-lernbar);}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-kosten.pp text {fill: var(--ls-pp);}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-kosten.gelernt text {fill: var(--leise);}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-name {font-size: 25px; fill: var(--leise); paint-order: stroke; stroke: var(--flaeche); stroke-width: 6px; stroke-linejoin: round;}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-kette.gelernt .ls-name {fill: var(--text); font-weight: 700;}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-name-extra {font-size: 14px; fill: var(--leise);}
+.midgard-cmt.midgard-cmt .lernstern .ls-pp-tot {fill: none; stroke: var(--ls-tot); stroke-width: 3; stroke-dasharray: 4 3;}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-pp-tot-text {font-size: 14px; font-weight: 700; fill: var(--ls-tot);}
+.midgard-cmt.midgard-cmt .lernstern .ls-kette.gesperrt {opacity: .45;}
+.midgard-cmt.midgard-cmt .lernstern .ls-d1, .midgard-cmt.midgard-cmt .lernstern .ls-d2 {pointer-events: none;}
+.midgard-cmt.midgard-cmt .lernstern .stufe-1 .ls-kette {visibility: hidden; pointer-events: none;}
+.midgard-cmt.midgard-cmt .lernstern .stufe-1 :is(.ls-d1, .ls-d2, .ls-mitte-klein, .ls-d0) {visibility: hidden;}
+.midgard-cmt.midgard-cmt .lernstern .stufe-2 .ls-d2 {visibility: hidden;}
+.midgard-cmt.midgard-cmt .lernstern :is(.stufe-2, .stufe-3) :is(.ls-bereichsname, .ls-mitte-klein) {visibility: hidden; pointer-events: none;}
+.midgard-cmt.midgard-cmt .lernstern :is(.stufe-2, .stufe-3) .ls-zone {fill-opacity: .07; stroke-opacity: .35;}
+.midgard-cmt.midgard-cmt .lernstern .stufe-3 .ls-name-extra {display: none;}
+.midgard-cmt.midgard-cmt .lernstern .stufe-3 .ls-kette:not(.wahl) .ls-name {display: none;}
+.midgard-cmt.midgard-cmt .lernstern :is(.stufe-2, .stufe-3) .ls-kette.anderer-bereich {opacity: .28; pointer-events: none;}
+.midgard-cmt.midgard-cmt .lernstern :is(.stufe-2, .stufe-3) .ls-kette.anderer-bereich :is(.ls-d1, .ls-d2) {visibility: hidden;}
+.midgard-cmt.midgard-cmt .lernstern .stufe-3 .ls-kette.nicht-gewaehlt :is(.ls-d1, .ls-d2) {visibility: hidden;}
+.midgard-cmt.midgard-cmt .lernstern .stufe-3 .ls-kette.nicht-gewaehlt:not(.anderer-bereich) {opacity: .8;}
+.midgard-cmt.midgard-cmt .lernstern .stufe-3 .ls-kette.nicht-gewaehlt .ls-perle:not([data-art="gelernt"]) .k {stroke: var(--ls-offen); stroke-dasharray: none;}
+.midgard-cmt.midgard-cmt .lernstern :is(.stufe-2, .stufe-3) .ls-kette.wahl .ls-faden {stroke: var(--ls-f); stroke-width: 5;}
+.midgard-cmt.midgard-cmt .lernstern .stufe-3 .ls-kette.wahl .ls-perle[data-art="gelernt"] .k {fill: color-mix(in srgb, var(--ls-f) 35%, var(--flaeche));}
+.midgard-cmt.midgard-cmt .lernstern svg .stufe-3 .ls-kette.wahl .ls-wert text, .midgard-cmt.midgard-cmt .lernstern .stufe-3 .ls-kette.wahl .ls-wert text {fill: var(--text);}
+.midgard-cmt.midgard-cmt .lernstern .ls-zoom {position: absolute; right: 8px; bottom: 8px; z-index: 6; display: flex; gap: 4px;}
+.midgard-cmt.midgard-cmt .lernstern .ls-zoom button {width: 40px; height: 40px; margin: 0; padding: 0; border: 0; border-radius: var(--radius); background: var(--rahmen); color: var(--rahmen-text); font-size: 20px; font-weight: 700; box-shadow: inset 0 0 0 1px var(--gold-dunkel);}
+.midgard-cmt.midgard-cmt .lernstern .ls-zoom button:hover {background: var(--rahmen-hell);}
+.midgard-cmt.midgard-cmt .lernstern .ls-kompass {position: absolute; z-index: 7; top: 8px; left: 8px; width: clamp(104px, 13vw, 140px); aspect-ratio: 1; padding: 4px; border-radius: var(--radius); background: color-mix(in srgb, var(--rahmen) 94%, transparent); box-shadow: inset 0 0 0 1px var(--gold-dunkel);}
+.midgard-cmt.midgard-cmt .lernstern .ls-kompass[hidden] {display: none;}
+.midgard-cmt.midgard-cmt .lernstern .ls-kompass svg {position: static; cursor: default;}
+.midgard-cmt.midgard-cmt .lernstern .ls-kompass-stueck {fill: var(--ls-f); stroke: var(--rahmen); stroke-width: 1.6; cursor: pointer; opacity: .55;}
+.midgard-cmt.midgard-cmt .lernstern .ls-kompass-stueck.aktiv, .midgard-cmt.midgard-cmt .lernstern .ls-kompass-stueck:hover, .midgard-cmt.midgard-cmt .lernstern .ls-kompass-stueck:focus-visible {opacity: 1; outline: none;}
+.midgard-cmt.midgard-cmt .lernstern .ls-kompass-kern {fill: var(--rahmen); stroke: var(--gold); stroke-width: 1.4; pointer-events: none;}
+.midgard-cmt.midgard-cmt .lernstern svg .ls-kompass-text {fill: var(--rahmen-text); font-size: 9px; font-weight: 700; pointer-events: none;}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster {position: absolute; z-index: 8; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(400px, calc(100% - 24px)); max-height: calc(100% - 28px); overflow: auto; padding-bottom: 14px; border-radius: var(--radius); background: var(--flaeche); color: var(--text); box-shadow: inset 0 0 0 2px var(--rand), 0 8px 24px var(--schatten);}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster[hidden] {display: none;}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster-kopf {display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .5rem .6rem .5rem 1rem; background: var(--rahmen); border-bottom: 3px solid var(--ls-f, var(--gold)); border-radius: var(--radius) var(--radius) 0 0;}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster-kopf strong {font-family: var(--schrift-titel); font-size: 1.3rem; color: var(--rahmen-text);}
+.midgard-cmt.midgard-cmt .lernstern .ls-zu {margin: 0; min-width: 36px; min-height: 36px; border: 0; background: none; box-shadow: none; color: var(--rahmen-text); font-size: 1.4rem; line-height: 1;}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster-unter, .midgard-cmt.midgard-cmt .lernstern .ls-fenster-text, .midgard-cmt.midgard-cmt .lernstern .ls-fenster-merkmale {margin: .6rem 1rem 0;}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster-unter, .midgard-cmt.midgard-cmt .lernstern .ls-fenster-merkmale {color: var(--leise);}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster-text {font-size: .92rem;}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster-kosten {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: .7rem 1rem 0;}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster-kosten div {padding: .4rem .3rem; text-align: center; border-radius: var(--radius); background: var(--grund); box-shadow: inset 0 0 0 1px var(--linie);}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster-kosten small {display: block; color: var(--leise);}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster-kosten b {display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster button:is(.ls-lernen, .ls-korrektur, .ls-vergessen) {display: block; width: calc(100% - 2rem); margin: .8rem 1rem 0; min-height: 44px;}
+.midgard-cmt.midgard-cmt .lernstern .ls-lernen {background: var(--knopf); color: var(--knopf-text); font-weight: 700;}
+.midgard-cmt.midgard-cmt .lernstern .ls-lernen.frei {background: var(--ls-pp); color: var(--flaeche);}
+.midgard-cmt.midgard-cmt .lernstern .ls-lernen:disabled {opacity: .6; cursor: not-allowed;}
+.midgard-cmt.midgard-cmt .lernstern .ls-korrektur, .midgard-cmt.midgard-cmt .lernstern .ls-vergessen {border: 1px dashed var(--schlecht); background: transparent; color: var(--text); font-size: .9rem;}
+.midgard-cmt.midgard-cmt .lernstern .ls-legende {display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.1rem; margin: .7rem 0 0; padding: 0; list-style: none; color: var(--leise); font-size: .92rem;}
+.midgard-cmt.midgard-cmt .lernstern .ls-legende li {display: inline-flex; gap: .4rem; align-items: center;}
+.midgard-cmt.midgard-cmt .lernstern .ls-muster {display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ls-offen);}
+.midgard-cmt.midgard-cmt .lernstern .ls-muster.gelernt {background: var(--akzent); border-color: var(--akzent);}
+.midgard-cmt.midgard-cmt .lernstern .ls-muster.lernbar {border-color: var(--ls-lernbar);}
+.midgard-cmt.midgard-cmt .lernstern .ls-muster.gold {border: 2px dashed var(--ls-lernbar);}
+.midgard-cmt.midgard-cmt .lernstern .ls-muster.frei {background: var(--ls-pp); border-color: var(--ls-pp);}
+.midgard-cmt.midgard-cmt .lernstern .ls-muster.tot {border: 2px dashed var(--ls-tot);}
+.midgard-cmt.midgard-cmt.ls-vollbild {position: fixed; inset: 0; z-index: 9; overflow: auto; padding: .6rem 16px; box-sizing: border-box; background-color: var(--grund); color: var(--text); font: 17px/1.5 var(--schrift-text);}
+.midgard-cmt.midgard-cmt .lernstern .ls-vollbild-knopf {margin: 0;}
+.midgard-cmt.midgard-cmt.ls-vollbild {display: flex; flex-direction: column;}
+.midgard-cmt.midgard-cmt .lernstern.ls-ist-vollbild {flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;}
+.midgard-cmt.midgard-cmt .lernstern.ls-ist-vollbild > :not(.ls-stern) {flex: none;}
+.midgard-cmt.midgard-cmt .lernstern.ls-ist-vollbild .ls-steuerung {flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .4rem 1rem;}
+.midgard-cmt.midgard-cmt .lernstern.ls-ist-vollbild .ls-stern {flex: 1 1 0; min-height: 280px; width: auto; max-width: 100%; aspect-ratio: 1 / 1;}
+.midgard-cmt.midgard-cmt .lernstern.ls-ist-vollbild .ls-hinweise > * {max-width: 70rem; margin-inline: auto; margin-bottom: .5rem;}
+@media (max-width: 640px) {
+.midgard-cmt.midgard-cmt .lernstern .ls-stufen {width: 100%;}
+.midgard-cmt.midgard-cmt .lernstern .ls-stufen button {flex: 1 1 0; padding: .3rem .2rem;}
+.midgard-cmt.midgard-cmt .lernstern .ls-stufen button strong {display: none;}
+.midgard-cmt.midgard-cmt .lernstern .ls-stern {width: 100%;}
+.midgard-cmt.midgard-cmt .lernstern .ls-kompass {width: 84px; top: 4px; left: 4px;}
+.midgard-cmt.midgard-cmt .lernstern .ls-zoom {right: 4px; bottom: 4px;}
+.midgard-cmt.midgard-cmt .lernstern .ls-zoom button {width: 36px; height: 36px;}
+.midgard-cmt.midgard-cmt .lernstern .ls-fenster {width: calc(100% - 16px);}
 }
-@container (max-width: 820px) {
-.midgard-cmt.midgard-cmt .lernbaum .lb-zweig {grid-template-columns: minmax(7.5rem, 11rem) minmax(0, 1fr); gap: .3rem .6rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten {min-width: 1.55rem; height: 1.65rem; font-size: .78rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-knoten.neu {min-width: 2.1rem;}
-.midgard-cmt.midgard-cmt .lernbaum .lb-kette li + li::before {width: .35rem;}
+@media (prefers-reduced-motion: no-preference) {
+.midgard-cmt.midgard-cmt .lernstern .ls-glanz {animation: ls-glanz 2.4s ease-in-out infinite;}
 }
-@container (max-width: 620px) {
-.midgard-cmt.midgard-cmt .lernbaum .lb-zweig {grid-template-columns: minmax(0, 1fr);}
-.midgard-cmt.midgard-cmt .lernbaum .lb-ast-stand {margin-left: 0; flex-basis: 100%;}
-}
+@keyframes ls-glanz { 50% { opacity: .25; } }
+.midgard-cmt.midgard-cmt .sitzung-nachtragen .nachtrag-gruppe h4 {margin: .8rem 0 .3rem;}
+.midgard-cmt.midgard-cmt .sitzung-nachtragen .nachtrag-liste {display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .25rem .8rem;}
+.midgard-cmt.midgard-cmt .sitzung-nachtragen .nachtrag-zeile {display: flex; align-items: center; gap: .5rem; padding: .15rem .3rem; border-bottom: 1px solid var(--linie);}
+.midgard-cmt.midgard-cmt .sitzung-nachtragen .nachtrag-zeile.an {background: color-mix(in srgb, var(--gut) 14%, transparent);}
+.midgard-cmt.midgard-cmt .sitzung-nachtragen .nachtrag-name {flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
+.midgard-cmt.midgard-cmt .sitzung-nachtragen .nachtrag-zeile small {color: var(--leise); white-space: nowrap;}
+.midgard-cmt.midgard-cmt .sitzung-nachtragen .nachtrag-zaehler {display: inline-flex; align-items: center; gap: .3rem;}
+.midgard-cmt.midgard-cmt .sitzung-nachtragen .nachtrag-zaehler b {min-width: 2ch; text-align: center;}
+.midgard-cmt.midgard-cmt .sitzung-nachtragen .nachtrag-summe {color: var(--leise); margin-right: auto; align-self: center;}
 .midgard-cmt.midgard-cmt .einkauf-zeile {display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .3rem .4rem; border-bottom: 1px solid var(--linie);}
 .midgard-cmt.midgard-cmt .einkauf-zeile.gewaehlt {background: color-mix(in srgb, var(--akzent) 12%, transparent);}
 .midgard-cmt.midgard-cmt .einkauf-zeile.gesperrt {opacity: .55;}
@@ -652,7 +713,7 @@
 .midgard-cmt.midgard-cmt details.zaubergruppe > summary small {font-family: var(--schrift-text);}
 .midgard-cmt.midgard-cmt button.zauber-name {background: none; box-shadow: none; border: 0; padding: 0; margin: 0; min-height: 0; font: inherit; font-weight: 600; color: inherit; text-align: left; text-decoration: underline dotted; cursor: pointer;}
 .midgard-cmt.midgard-cmt .zauberwerte th {width: 40%;}
-.midgard-cmt.midgard-cmt .zauber-beschreibung {max-height: 50vh; overflow-y: auto; margin: .6rem 0; padding-right: .3rem;}
+.midgard-cmt.midgard-cmt .zauber-beschreibung {max-height: 38vh; overflow-y: auto; margin: .6rem 0; padding-right: .3rem;}
 .midgard-cmt.midgard-cmt .zauber-beschreibung p {margin: 0 0 .6rem;}
 .midgard-cmt.midgard-cmt .fert-beschreibung {max-height: 40vh; overflow-y: auto; margin: .2rem 0 .8rem; padding: .1rem .5rem .1rem .7rem; border-left: 3px solid currentColor; opacity: .95;}
 .midgard-cmt.midgard-cmt .fert-beschreibung p {margin: 0 0 .6rem;}
@@ -719,6 +780,7 @@
 
 /* Rückfragen und Fenster des Werkzeugs hängen am body: über alle Foundry-Fenster legen (die stapeln sich ab z-index 100 aufwärts) */
 .midgard-cmt.cmt-overlay .dialog-hintergrund { z-index: 100000; }
+.midgard-cmt.midgard-cmt.cmt-overlay.ls-vollbild { z-index: 99990; }
 
 /* ---------------------------------------------------------------- Kompendium-Browser */
 .midgard-browser .window-content { padding: 0; overflow: hidden; }
@@ -1200,7 +1262,7 @@ html.midgard-handy-aktiv:has(.application.midgard-handy) .midgard-handy-knopf { 
 .midgard-abenteurer.midgard-handy .ma-reiter button:not(.aktiv) span { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 /* Tippflächen am Handy mindestens 44 × 44 px */
 .midgard-abenteurer.midgard-handy .ma-wurzel :is(button, a):is(.ma-werkzeug-knopf, .ma-export-knopf, .ma-knopf, .ma-zustand, .ma-uebergabe-knopf, .ma-freigabe-knopf) { min-height: 44px; }
-/* LP/AP: Raster mit 44-px-Spalten für − und +, damit nichts über den Rand ragt (retro.css gibt Knöpfen zusätzlich Außenabstand) */
+/* LP/AP: Raster mit 44-px-Spalten für − und +, damit nichts über den Rand ragt */
 .midgard-abenteurer.midgard-handy .ma-vorrat { grid-template-columns: 2.2em 44px minmax(0, 1fr) 44px; }
 .midgard-abenteurer.midgard-handy .ma-vorrat button:is(.ma-minus, .ma-plus) { width: 44px; height: 44px; min-width: 44px; margin: 0; }
 /* breite Tabellen (vom Bogen als .ma-breit markiert) in sich waagerecht scrollbar statt abgeschnitten */
@@ -1212,9 +1274,7 @@ html.midgard-handy-aktiv:has(.application.midgard-handy) .midgard-handy-knopf { 
 .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol button { min-width: 44px; min-height: 44px; }
 .midgard-handy .midgard-cmt.im-foundry :is(button.mini, details > summary) { min-width: 44px; min-height: 44px; }
 .midgard-handy .midgard-cmt.im-foundry details > summary { display: flex; align-items: center; gap: .4rem; }
-.midgard-handy .midgard-cmt .lernbaum .lb-knoten, .midgard-handy .midgard-cmt .lernbaum .lb-knoten.neu { min-width: 44px; height: 44px; }
 .midgard-abenteurer.midgard-handy a.ma-wurf.ma-zauberwurf { padding: 14px 18px; margin: -14px -18px; }
-.midgard-handy .midgard-cmt .lernbaum .lb-legende .lb-knoten { min-width: 0; width: 1rem; height: 1rem; }
 .midgard-handy .midgard-cmt :is(input[type="checkbox"], input[type="radio"]) { width: 22px; height: 22px; flex: none; }
 /* auf dem Handy scrollt die ganze Seite (Kopf und Reiter wandern mit), nicht nur der Inhalt */
 .application.midgard-handy { display: flex; flex-direction: column; }
@@ -1224,14 +1284,6 @@ html.midgard-handy-aktiv:has(.application.midgard-handy) .midgard-handy-knopf { 
 .midgard-abenteurer.midgard-handy .ma-reiter { flex-wrap: nowrap; overflow-x: auto; padding: 6px 6px 0; gap: 2px; }
 .midgard-abenteurer.midgard-handy .ma-reiter button, .midgard-abenteurer.midgard-handy .ma-reiter button:not(.aktiv) { margin: 0; }
 .midgard-handy-knopf { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 50; width: auto; padding: 10px 14px; font-weight: 700; }
-html.retro .midgard-handy .ma-wurzel { background: transparent; color: var(--text); }
-html.retro .midgard-handy :is(.ma-kopf, .ma-reiter) { background: linear-gradient(180deg, #121c78, #070b38); }
-html.retro .midgard-handy .ma-inhalt { background: transparent; }
-html.retro .application.midgard-handy { background: #05082a; }
-html.retro .midgard-abenteurer.midgard-handy :is(.karte, .ma-k-lernbaum) { background: var(--fenster); border: 0; border-radius: 6px; box-shadow: var(--fensterrand), 5px 6px 0 5px var(--schatten); margin: 10px 8px 1.4rem; color: var(--text); }
-html.retro .midgard-abenteurer.midgard-handy .karte > h3:first-child { background: none; color: var(--akzent); border-bottom: 2px solid #ffffff30; }
-html.retro .midgard-abenteurer.midgard-handy :is(.typ, .option) { border: 0; border-radius: 4px; }
-html.retro .midgard-abenteurer.midgard-handy .ma-werkzeug-leiste { background: #070b38; color: var(--akzent); border-bottom: 3px solid #e9ecff; }
 
 /* Kompendium-Browser: nicht Verwendbares beim Planen ausgegraut */
 .midgard-browser .mb-tabelle tr.mb-gesperrt { opacity: .5; }
@@ -1653,7 +1705,7 @@ button.midgard-in-welt { display: flex; align-items: center; justify-content: ce
 .midgard-weltkarte .wk-marke.status-herkunft { background: #2d4a6b; color: #e6f0ff; }
 .midgard-weltkarte .wk-loeschen { margin-top: 6px; }
 
-/* Entwicklung: Gradtabelle und Protokoll unter dem Talentbaum zum Aufklappen */
+/* Entwicklung: Gradtabelle und Protokoll unter dem Lernstern zum Aufklappen */
 .midgard-abenteurer .ma-nachschlagen { margin: 8px 0; }
 .midgard-abenteurer .ma-nachschlagen > summary { cursor: pointer; padding: 6px 2px; font-weight: 700; min-height: 32px; }
 .midgard-handy .midgard-abenteurer .ma-nachschlagen > summary, .midgard-abenteurer.midgard-handy .ma-nachschlagen > summary { min-height: 44px; display: flex; align-items: center; }
@@ -1711,6 +1763,119 @@ button.midgard-in-welt { display: flex; align-items: center; justify-content: ce
 .midgard-weltkarte .wk-bearbeitung .wk-reihe > .wk-feld { flex: 1; }
 .midgard-weltkarte .wk-detail .wk-fertig { align-self: flex-end; margin-top: 10px; background: #2a2216; color: #ffe2a0; border: 1px solid #8a7240; border-radius: 3px; }
 .midgard-weltkarte .wk-detail .wk-fertig:hover { background: #b8913a; color: #1b1610; border-color: #e6c46a; box-shadow: none; }
+
+/* Tischmodus des Hauptmenüs (module/tisch.mjs): Würfe sind nur Anzeige; auf dem Handy führt „Menü“ zurück */
+html.midgard-tisch .midgard-abenteurer a.ma-wurf { cursor: default; pointer-events: none; text-decoration: none; }
+html.midgard-tisch .midgard-abenteurer a.ma-wurf .ma-wuerfelsymbol { display: none; }
+.application.midgard-handy .window-header .midgard-zum-menue { flex: none; width: auto; min-height: 36px; margin: 0 6px 0 0; padding: 0 12px 0 8px; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; border-radius: 18px; }
+
+/* Lern-Wizard (app.js lernwizard): auf dem Handy statt des Lernsterns, im Lernmodus bildschirmfüllend.
+   Aufbau nach dem Entwurf „Lernstube“ (Schritte, Kontozellen, Karten, Blatt von unten); Farben aus dem Farbschema,
+   damit er im Retro-Stil der Handy-Ansicht und im normalen Farbschema gleich gut lesbar ist. */
+.midgard-cmt .lw { --lw-rund: 12px; display: flex; flex-direction: column; gap: 12px; position: relative; color: var(--text); }
+.midgard-cmt .lw-kopf { display: flex; flex-direction: column; gap: 4px; }
+.midgard-cmt .lw-kopf h2 { margin: 2px 0 0; font-size: 1.35rem; line-height: 1.25; color: var(--text); border: 0; }
+.midgard-cmt .lw-ober { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.midgard-cmt .lw-unter { margin: 0; color: var(--leise); font-size: .92rem; }
+.midgard-cmt .lw-schritte { display: flex; gap: 6px; margin-bottom: 6px; }
+.midgard-cmt .lw-schritte button { flex: none; margin: 0; padding: 6px 10px; min-height: 40px; font-size: .8rem; line-height: 1.2; border-radius: 999px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.midgard-cmt .lw-schritte button b { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--linie); color: var(--flaeche); font-size: .75rem; }
+.midgard-cmt .lw-schritte button:not(.aktiv) span { display: none; }
+.midgard-cmt .lw-schritte button.aktiv { flex: 1 1 auto; min-width: 0; border-color: var(--gold); color: var(--text); font-weight: 700; }
+.midgard-cmt .lw-schritte button.aktiv b { background: var(--gold); color: var(--rahmen); }
+.midgard-cmt .lw-inhalt { display: flex; flex-direction: column; gap: 12px; }
+.midgard-cmt .lw-tafel { border: 1px solid var(--linie); border-radius: var(--lw-rund); background: var(--flaeche); padding: 12px; }
+.midgard-cmt .lw-held { display: flex; flex-direction: column; margin: 4px 0 10px; }
+.midgard-cmt .lw-held strong { font-size: 1.15rem; }
+.midgard-cmt .lw-held small { color: var(--leise); }
+.midgard-cmt .lw-konto { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--linie); border-radius: var(--lw-rund); overflow: hidden; background: var(--flaeche); }
+.midgard-cmt .lw-zelle { display: flex; flex-direction: column; padding: 8px 10px; min-width: 0; }
+.midgard-cmt .lw-zelle + .lw-zelle { border-left: 1px solid var(--linie); }
+.midgard-cmt .lw-zelle span { font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: var(--leise); }
+.midgard-cmt .lw-zelle strong { font-size: 1.2rem; color: var(--gold); line-height: 1.3; }
+.midgard-cmt .lw-zelle small { font-size: .72rem; color: var(--leise); }
+.midgard-cmt .lw-zeilenkopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.midgard-cmt .lw-zeilenkopf h3 { margin: 0; font-size: 1rem; border: 0; }
+.midgard-cmt .lw-pille { border: 1px solid var(--linie); border-radius: 999px; padding: 1px 9px; font-size: .78rem; color: var(--leise); white-space: nowrap; }
+.midgard-cmt .lw-ppliste, .midgard-cmt .lw-journal, .midgard-cmt .lw-stufen { list-style: none; margin: 0; padding: 0; }
+.midgard-cmt .lw-ppliste li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--linie); }
+.midgard-cmt .lw-ppliste li b { color: var(--gut); white-space: nowrap; }
+.midgard-cmt .lw-hinweis { margin: 8px 0 0; font-size: .82rem; color: var(--leise); }
+.midgard-cmt :is(.lw-cta, .lw-zweit, .lw-lernen) { margin: 0; min-height: 44px; border-radius: 999px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+.midgard-cmt .lw-cta { background: var(--gold); color: var(--rahmen); border: 1px solid var(--gold-dunkel); width: 100%; }
+.midgard-cmt .lw-zweit { background: transparent; color: var(--text); border: 1px solid var(--linie); }
+.midgard-cmt .lw-zweit.breit { width: 100%; }
+.midgard-cmt .lw-zweit.klein { min-height: 32px; padding: 3px 10px; font-size: .8rem; font-weight: 400; }
+.midgard-cmt .lw-reiter { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--linie); background: var(--flaeche); }
+.midgard-cmt .lw-reiter button { margin: 0; min-height: 38px; border: 0; border-radius: 999px; background: transparent; color: var(--leise); font-size: .88rem; padding: 4px 6px; white-space: nowrap; }
+.midgard-cmt .lw-reiter button.aktiv { background: var(--knopf); color: var(--knopf-text); font-weight: 700; }
+.midgard-cmt .lw-suche { width: 100%; box-sizing: border-box; min-height: 44px; border-radius: 999px; padding: 6px 16px; font-size: 1rem; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); }
+.midgard-cmt .lw-filter { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.midgard-cmt .lw-filter select { flex: 1 1 10rem; min-height: 40px; border-radius: 10px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); padding: 4px 8px; font-size: .95rem; }
+.midgard-cmt .lw-schalter { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--leise); }
+.midgard-cmt .lw-zaehler { font-size: .8rem; color: var(--leise); }
+.midgard-cmt .lw-liste { display: flex; flex-direction: column; gap: 8px; }
+.midgard-cmt .lw-gruppe { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 2px 0; border-bottom: 1px solid var(--linie); }
+.midgard-cmt .lw-gruppe h3 { margin: 0; font-size: .82rem; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); border: 0; }
+.midgard-cmt .lw-gruppe span { font-size: .78rem; color: var(--leise); }
+.midgard-cmt .lw-karte { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 10px 12px; text-align: left; border: 1px solid var(--linie); border-radius: var(--lw-rund); background: var(--flaeche); color: var(--text); font: inherit; cursor: pointer; }
+.midgard-cmt .lw-karte.aus { opacity: .72; }
+.midgard-cmt .lw-karte-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.midgard-cmt .lw-karte-name { font-weight: 700; font-size: 1rem; }
+.midgard-cmt .lw-karte-meta { font-size: .78rem; color: var(--leise); }
+.midgard-cmt .lw-tag { align-self: flex-start; margin-top: 3px; font-size: .72rem; padding: 0 8px; border-radius: 999px; border: 1px solid var(--gut); color: var(--gut); }
+.midgard-cmt .lw-tag.sperre { border-color: var(--warn); color: var(--warn); }
+.midgard-cmt .lw-karte-seite { display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex: none; }
+.midgard-cmt .lw-karte-seite strong { color: var(--gold); white-space: nowrap; }
+.midgard-cmt .lw-karte-seite small { font-size: .75rem; color: var(--leise); white-space: nowrap; }
+.midgard-cmt .lw-leer { border: 1px dashed var(--linie); border-radius: var(--lw-rund); padding: 16px; text-align: center; color: var(--leise); display: flex; flex-direction: column; gap: 4px; }
+.midgard-cmt .lw-leer b { color: var(--text); }
+.midgard-cmt .lw-journal li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid var(--linie); }
+.midgard-cmt .lw-journal li small { color: var(--leise); }
+.midgard-cmt .lw-journal li button { grid-column: 1 / -1; justify-self: start; }
+.midgard-cmt .lw-konto.mit-korb .lw-zelle small { color: var(--warn); }
+.midgard-cmt .lw-korb { list-style: none; margin: 0; padding: 0; }
+.midgard-cmt .lw-korb li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linie); }
+.midgard-cmt .lw-korb li div { display: flex; flex-direction: column; min-width: 0; }
+.midgard-cmt .lw-korb li small { color: var(--leise); font-size: .8rem; }
+.midgard-cmt .lw-entfernen { flex: none; width: 40px; height: 40px; margin: 0; border-radius: 50%; border: 1px solid var(--linie); background: transparent; color: var(--text); font-size: 1.2rem; line-height: 1; }
+.midgard-cmt .lw-summe { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; }
+.midgard-cmt .lw-summe strong { color: var(--gold); }
+.midgard-cmt .lw-status.gut { background: transparent; border: 1px solid var(--gut); color: var(--gut); }
+.midgard-cmt .lw-fuss { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 -8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--grund); border-top: 1px solid var(--linie); }
+.midgard-cmt .lw-fuss div { display: flex; flex-direction: column; }
+.midgard-cmt .lw-fuss small { font-size: .72rem; color: var(--leise); }
+.midgard-cmt .lw-fuss strong { font-size: 1.1rem; color: var(--gold); }
+.midgard-cmt .lw-fuss .lw-cta { width: auto; }
+.midgard-cmt .lw-blatt-grund { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .55); }
+.midgard-cmt .lw-blatt { position: relative; width: 100%; max-width: 640px; max-height: 88dvh; overflow: auto; box-sizing: border-box; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; border: 1px solid var(--linie); border-bottom: 0; background: var(--grund); color: var(--text); display: flex; flex-direction: column; gap: 8px; }
+.midgard-cmt .lw-blatt h3 { margin: 0; font-size: 1.25rem; border: 0; padding-right: 40px; }
+.midgard-cmt .lw-zu { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; margin: 0; border-radius: 50%; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); font-size: 1.3rem; line-height: 1; }
+.midgard-cmt .lw-beschreibung { border: 1px solid var(--linie); border-radius: 10px; padding: 6px 10px; background: var(--flaeche); }
+.midgard-cmt .lw-beschreibung summary { cursor: pointer; font-weight: 700; }
+.midgard-cmt .lw-status { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--warn-grund); color: var(--text); font-size: .88rem; }
+.midgard-cmt .lw-status.fehler { background: var(--fehler-grund); }
+.midgard-cmt .lw-stufe { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--linie); }
+.midgard-cmt .lw-stufe-wert { font-weight: 700; color: var(--gold); }
+.midgard-cmt .lw-stufe-text { font-size: .85rem; }
+.midgard-cmt .lw-stufe:is(.lw-teuer, .lw-spaeter, .lw-gesperrt) { opacity: .62; }
+.midgard-cmt .lw-lernen { min-height: 38px; padding: 4px 14px; background: var(--knopf); color: var(--knopf-text); border: 1px solid var(--knopf); }
+.midgard-cmt .lw-gold .lw-lernen { background: var(--gold); color: var(--rahmen); border-color: var(--gold-dunkel); }
+.midgard-cmt .lw-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 4px; }
+/* Lernmodus: Bogen zeigt nur den Wizard, ohne Kopf und Reiter */
+.midgard-abenteurer .ma-wurzel.ma-lernmodus { min-height: 100%; background: var(--grund); }
+.midgard-abenteurer .ma-lernmodus .ma-inhalt { padding: 10px 12px 0; background: var(--grund); }
+.midgard-abenteurer.ma-lernmodus-aktiv .window-header .window-title { visibility: hidden; }
+/* Lernwizard Schritt 1: Werte vom Papierbogen */
+.midgard-cmt .lw-felder { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; margin-top: 10px; }
+.midgard-cmt .lw-feld { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; font-size: .82rem; color: var(--leise); }
+.midgard-cmt .lw-feld input, .midgard-cmt .lw-pp-zahl, .midgard-cmt .lw-pp-neu input, .midgard-cmt .lw-pp-neu select {
+  font: inherit; font-size: 1rem; color: var(--tinte, inherit); background: var(--grund); border: 1px solid var(--linie); border-radius: 8px; padding: 8px 10px; min-height: 40px; box-sizing: border-box; width: 100%; min-width: 0; }
+.midgard-cmt .lw-ppliste li { align-items: center; }
+.midgard-cmt .lw-ppliste li > span { flex: 1; min-width: 0; }
+.midgard-cmt .lw-ppliste .lw-pp-zahl { width: 4.5em; flex: none; text-align: right; }
+.midgard-cmt .lw-pp-neu { display: grid; grid-template-columns: minmax(0,1fr) 4.5em; gap: 8px; margin-top: 10px; }
+.midgard-cmt .lw-pp-neu .lw-zweit { grid-column: 1 / -1; }
 
 /* Midgard-CMT, Handy-Fassung am Spieltisch: Stil der 16-Bit-Rollenspiele (frühe 90er).
    Blaue Menüfenster mit doppeltem Rahmen, Pixelschrift, gelber Auswahlcursor. Wird nur von tisch.html
@@ -1822,6 +1987,7 @@ html.retro .karte > h3:first-child { background: none; box-shadow: none; color: 
 html.retro .karte > h3:first-child::before, html.retro .topf-kopf h3::before { content: "\25B6"; display: inline-block; width: auto; height: auto; margin-right: .5em; background: none; box-shadow: none; color: var(--akzent); font-size: .9em; transform: none; }
 html.retro .dialog { padding: 0 1.1rem 1.1rem; font: 18px/1.45 var(--schrift-text); }
 html.retro .dialog > h3:first-child { background: none; color: var(--akzent) !important; font-size: .8rem; padding: 1rem 0 .6rem; margin: 0 0 .4rem; border-bottom: 2px solid #ffffff30; }
+html.retro .dialog > .knopfreihe { margin: .9rem -1.1rem 0; padding: .7rem 1.1rem; }
 html.retro .dialog-hintergrund { background: rgba(2, 4, 20, .72); background-image: none; backdrop-filter: none; }
 html.retro .info { color: var(--leise); font-size: 1rem; }
 
@@ -1907,3 +2073,652 @@ html.retro textarea.senden-text { width: 100%; font: 400 .9rem/1.35 ui-monospace
 
 /* Waffentabelle in der Rückfrage: Zwischenüberschrift in der Textschrift (die Titelschrift ist zu breit) */
 html.retro .waffen-tabelle h4 { font-family: var(--schrift-text); font-size: 1rem; font-weight: 700; color: var(--akzent); letter-spacing: 0; }
+
+/* ================================================================ Handy-Ansicht als App
+   Gilt nur, wenn module/handy.mjs die Klasse html.midgard-app setzt (Spieler am Handy). Dunkles,
+   ruhiges Erscheinungsbild nach dem Vorbild verbreiteter Charakter-Apps: kompakter Kopf mit LP/AP,
+   Karten mit runden Ecken, Tabellen als Listenzeilen, Navigation als feste Leiste unten mit „Mehr“.
+   Systemschrift für Bedienung und Werte, Alegreya nur für den Namen. Tisch-Fassung (tisch.html) und
+   PC-Bogen bleiben unberührt. Wird von bauen.py nach foundry.css und retro.css angehängt. */
+
+/* ---------------------------------------------------------------- Farben und Schriften
+   Selektoren bewusst spezifischer als die Farbschemata aus module/themen.mjs und .theme-light/-dark */
+html.midgard-app, html.midgard-app body .application.midgard-handy, html.midgard-app body .midgard-handy .midgard-cmt.midgard-cmt {
+  --grund: #0e1220;
+  --flaeche: #171c2d;
+  --flaeche-2: #20273d;
+  --text: #edf0f8;
+  --leise: #9aa3bb;
+  --rand: #2b3352;
+  --schatten: rgba(0, 0, 0, .45);
+  --linie: rgba(255, 255, 255, .08);
+  --akzent: #f0b84a;
+  --akzent-hell: rgba(240, 184, 74, .14);
+  --auf-akzent: #1d1504;
+  --gut: #4cc38a;
+  --schlecht: #ff6b6b;
+  --warn: #f5c451;
+  --warn-grund: #3a3018;
+  --fehler-grund: #3d1f27;
+  --raster: transparent;
+  --rahmen: #0b0e18;
+  --rahmen-hell: #20273d;
+  --rahmen-text: #f0b84a;
+  --gold: #f0b84a;
+  --gold-dunkel: #b8862a;
+  --knopf: #262e48;
+  --knopf-hell: #313a5a;
+  --knopf-text: #edf0f8;
+  --balken-lp: #ef5a5a;
+  --balken-ap: #3fb7a0;
+  --a1: #f07167; --a1h: #3a2226; --a1t: #170b0a;
+  --a2: #f29e4c; --a2h: #3a2a1d; --a2t: #170f05;
+  --a3: #f0c75e; --a3h: #363020; --a3t: #171205;
+  --a4: #6fcf7c; --a4h: #1d3324; --a4t: #06140a;
+  --a5: #4fc3b8; --a5h: #163335; --a5t: #041413;
+  --a6: #7aa2f7; --a6h: #1e2a48; --a6t: #070d1c;
+  --a7: #b392f0; --a7h: #2a2442; --a7t: #120a20;
+  --schrift-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --schrift-titel: var(--schrift-text);
+  --schrift-kapitaelchen: var(--schrift-text);
+  --schrift-name: "Alegreya", Georgia, serif;
+  --radius: 14px;
+  --hebung: none;
+  --bild-pergament: none;
+  --nav-h: 62px;
+  --unten: env(safe-area-inset-bottom, 0px);
+  color-scheme: dark;
+}
+html.midgard-app body { background: #0e1220; -webkit-tap-highlight-color: transparent; }
+html.midgard-app body .application.midgard-handy {
+  background: var(--grund); color: var(--text); font: 16px/1.45 var(--schrift-text);
+  padding-top: env(safe-area-inset-top, 0px); box-shadow: none; border: 0;
+  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+}
+html.midgard-app .application.midgard-handy .window-content {
+  padding: 0; background: var(--grund); overscroll-behavior: contain;
+  container-type: normal;
+}
+/* Bogen mit Leiste: nur .ma-scroll scrollt, die Leiste ist ein gewöhnliches Element am Ende (kein position: fixed) */
+html.midgard-app .application.midgard-handy .window-content:has(> .ma-wurzel > .ma-scroll) { display: flex; flex-direction: column; overflow: hidden; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-wurzel:has(> .ma-scroll) { position: relative; flex: 1 1 auto; height: auto; min-height: 0; overflow: hidden; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-scroll { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+html.midgard-app .midgard-handy .midgard-cmt :is(h1, h2, h3, h4, button, .knopf, thead th, .nav-titel, .schritt-titel, .marke) { font-family: var(--schrift-text); letter-spacing: 0; }
+html.midgard-app .midgard-handy .midgard-cmt { font-family: var(--schrift-text); }
+html.midgard-app .midgard-handy img { image-rendering: auto; }
+
+/* ---------------------------------------------------------------- Fensterkopf: nur „Menü“ als schmale Leiste */
+html.midgard-app .application.midgard-handy .window-header:not(:has(.midgard-zum-menue)) { display: none; }
+html.midgard-app .application.midgard-handy .window-header {
+  display: flex; align-items: center; min-height: 48px; padding: 4px 10px; gap: 0;
+  background: var(--grund); border: 0; box-shadow: none; color: var(--text);
+}
+html.midgard-app .application.midgard-handy .window-header > :not(.midgard-zum-menue) { display: none; }
+html.midgard-app .application.midgard-handy .window-header .midgard-zum-menue {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: 0; padding: 0 14px 0 10px;
+  background: var(--flaeche-2); color: var(--text); border: 0; border-radius: 20px; box-shadow: none;
+  font: 600 15px/1 var(--schrift-text);
+}
+html.midgard-app .application.midgard-handy .window-header .midgard-zum-menue i { font-family: "Font Awesome 6 Pro", "Font Awesome 6 Free", "Font Awesome 7 Pro", "Font Awesome 7 Free"; font-weight: 900; color: var(--akzent); }
+
+/* ---------------------------------------------------------------- Grundbausteine im Bogen und im Werkzeug */
+html.midgard-app .midgard-handy .midgard-cmt :is(button, .knopf) {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45em;
+  min-height: 44px; margin: 0; padding: .55rem 1rem; border: 0; border-radius: 12px;
+  background: var(--knopf); color: var(--knopf-text); box-shadow: none; text-shadow: none;
+  font: 600 .95rem/1.2 var(--schrift-text); transform: none; transition: background .15s ease, transform .1s ease;
+}
+html.midgard-app .midgard-handy .midgard-cmt :is(button, .knopf):active:not(:disabled) { transform: scale(.97); box-shadow: none; }
+html.midgard-app .midgard-handy .midgard-cmt button:hover:not(:disabled) { background: var(--knopf-hell); }
+html.midgard-app .midgard-handy .midgard-cmt :is(button, .knopf):focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+html.midgard-app .midgard-handy .midgard-cmt button.haupt { background: var(--akzent); color: var(--auf-akzent); }
+html.midgard-app .midgard-handy .midgard-cmt button.haupt:hover:not(:disabled) { background: #f5c768; filter: none; }
+html.midgard-app .midgard-handy .midgard-cmt button:disabled { opacity: .4; }
+html.midgard-app .midgard-handy .midgard-cmt :is(input[type="text"], input[type="number"], input[type="search"], select, textarea) {
+  min-height: 44px; margin: 0; padding: .5rem .75rem; border: 1px solid var(--rand); border-radius: 10px;
+  background: var(--grund); color: var(--text); box-shadow: none; font: 500 16px/1.3 var(--schrift-text); /* 16px: iOS zoomt sonst */
+}
+html.midgard-app .midgard-handy .midgard-cmt :is(input, select, textarea):focus { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px var(--akzent-hell); }
+html.midgard-app .midgard-handy .midgard-cmt :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--akzent); width: 22px; height: 22px; }
+html.midgard-app .midgard-handy .midgard-cmt :is(small, .klein, .info) { color: var(--leise); }
+html.midgard-app .midgard-handy .midgard-cmt .info { font-size: .85rem; line-height: 1.45; }
+html.midgard-app .midgard-handy .midgard-cmt :is(.karte, .bogen, .lerntabelle, .eig-kachel, .konto-kachel, .dialog, .typ, .option, .wichtig-info, .nachwurf-hinweis, .warnung, .meldungen p) { border: 0; box-shadow: none; text-shadow: none; }
+
+/* Karten */
+html.midgard-app .midgard-handy .midgard-cmt .karte {
+  margin: 0 0 12px; padding: 16px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); box-shadow: none; overflow: visible;
+}
+html.midgard-app .midgard-handy .midgard-cmt .karte::before { display: none; }
+html.midgard-app .midgard-handy .midgard-cmt .karte > h3:first-child {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 0; background: none; border: 0; box-shadow: none;
+  color: var(--text) !important; font: 700 1.02rem/1.25 var(--schrift-text);
+}
+html.midgard-app .midgard-handy .midgard-cmt .karte > h3:first-child::before {
+  content: ""; display: inline-block; flex: none; width: 4px; height: 1.05em; margin: 0; border-radius: 2px; background: var(--f, var(--akzent)); transform: none;
+}
+html.midgard-app .midgard-handy .midgard-cmt h4 { margin: 14px 0 8px; color: var(--leise); font: 600 .78rem/1.2 var(--schrift-text); text-transform: uppercase; letter-spacing: .06em; }
+
+/* Tabellen allgemein (die meisten werden unten zu Listenzeilen) */
+html.midgard-app .midgard-handy .midgard-cmt table { border-collapse: collapse; }
+html.midgard-app .midgard-handy .midgard-cmt thead th { background: none; color: var(--leise); border-bottom: 1px solid var(--linie); font: 600 .75rem/1.2 var(--schrift-text); text-transform: uppercase; letter-spacing: .04em; }
+html.midgard-app .midgard-handy .midgard-cmt :is(th, td) { border-color: var(--linie); }
+html.midgard-app .midgard-handy .midgard-cmt tbody tr:nth-child(even) { background: none; }
+
+/* Hinweise und Warnungen */
+html.midgard-app .midgard-handy .midgard-cmt .warnung { margin: 0 0 12px; padding: 12px 14px; background: var(--warn-grund); color: var(--warn); border-radius: 12px; border-left: 3px solid var(--warn); }
+html.midgard-app .midgard-handy .midgard-cmt .meldungen p { border-radius: 10px; }
+html.midgard-app .midgard-handy .midgard-cmt .meldungen .fehler { background: var(--fehler-grund); color: var(--schlecht); }
+html.midgard-app .midgard-handy .midgard-cmt .meldungen .hinweis { background: #16284a; color: #bcd3ff; }
+
+/* ================================================================ Abenteurerbogen */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-wurzel { display: flex; flex-direction: column; min-height: 100%; height: auto; background: var(--grund); color: var(--text); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-inhalt {
+  flex: none; overflow: visible; padding: 12px 12px 20px; background: var(--grund);
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-lernmodus .ma-inhalt { padding-bottom: calc(var(--unten) + 16px); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-panel[data-panel="werkzeug"] { margin: -12px -12px 0; }
+
+/* ---------------------------------------------------------------- Kopf: Bild, Name, Konto, LP/AP */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-kopf,
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-kopf:has(.ma-portrait-rasse) {
+  display: grid; grid-template-columns: 60px minmax(0, 1fr); align-items: center; gap: 12px 14px;
+  padding: 14px 14px 12px; background: linear-gradient(180deg, #1a2036 0%, var(--grund) 100%); border: 0;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy :is(.ma-portrait, .ma-portrait.ma-portrait-rasse) {
+  width: 60px; height: 60px; border: 0; border-radius: 16px; box-shadow: 0 0 0 2px var(--rand); object-fit: cover; background: var(--flaeche-2);
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-name {
+  margin: 0; color: var(--text); font: 700 1.55rem/1.1 var(--schrift-name); letter-spacing: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy input.ma-name { min-height: 0; padding: 0; border: 0; border-bottom: 1px dashed var(--rand); border-radius: 0; background: none; font: 700 1.55rem/1.1 var(--schrift-name); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-unter { margin: 3px 0 0; color: var(--leise); font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-konto { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-konto > span:not(.ma-marke) {
+  padding: 3px 9px; border: 0; border-radius: 999px; background: var(--flaeche-2); color: var(--text); font-size: .76rem; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-konto :is(input) { width: 4.5em; min-height: 26px; padding: 0 6px; font-size: .8rem; }
+html.midgard-app .midgard-abenteurer.midgard-handy :is(.ma-marke, .ma-glueck, .ma-export-knopf, .ma-werkzeug-knopf) { display: none; }
+
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-vorraete { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-vorrat {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; grid-template-rows: auto auto auto;
+  grid-template-areas: "name name name" "minus wert plus" "balken balken balken";
+  align-items: center; gap: 4px 6px; padding: 10px 10px 12px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius);
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-vorrat-name { grid-area: name; grid-row: auto; color: var(--leise); font: 700 .72rem/1 var(--schrift-text); letter-spacing: .08em; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-vorrat-wert { grid-area: wert; display: flex; align-items: baseline; justify-content: center; gap: 2px; min-width: 0; font: 700 1.5rem/1 var(--schrift-text); font-variant-numeric: tabular-nums; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-vorrat:not(:has(button)) .ma-vorrat-wert { grid-column: 1 / -1; justify-content: flex-start; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-vorrat-wert input {
+  width: 2.4em; min-height: 36px; padding: 0; border: 0; background: none; text-align: right; font: 700 1.5rem/1 var(--schrift-text); -moz-appearance: textfield;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-vorrat-wert input::-webkit-inner-spin-button { -webkit-appearance: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-vorrat-wert small { color: var(--leise); font-size: .95rem; font-weight: 600; white-space: nowrap; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-vorrat button:is(.ma-minus, .ma-plus) {
+  width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; margin: 0; border-radius: 50%; background: var(--flaeche-2); font-size: 1.25rem; font-weight: 500;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-vorrat .ma-minus { grid-area: minus; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-vorrat .ma-plus { grid-area: plus; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-balken { grid-area: balken; grid-column: 1 / -1; height: 6px; margin-top: 4px; border: 0; border-radius: 3px; background: var(--flaeche-2); overflow: hidden; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-balken span { border-radius: 3px; background: var(--balken-lp); transition: width .25s ease; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-ap .ma-balken span { background: var(--balken-ap); }
+
+/* Während der Erschaffung: Kopf auf eine Zeile verkleinern */
+html.midgard-app .midgard-abenteurer.midgard-handy:has(.ma-panel[data-panel="werkzeug"].aktiv) .ma-kopf { grid-template-columns: 40px minmax(0, 1fr); padding: 10px 14px; }
+html.midgard-app .midgard-abenteurer.midgard-handy:has(.ma-panel[data-panel="werkzeug"].aktiv) .ma-portrait { width: 40px; height: 40px; border-radius: 12px; }
+html.midgard-app .midgard-abenteurer.midgard-handy:has(.ma-panel[data-panel="werkzeug"].aktiv) .ma-name { font-size: 1.2rem; }
+html.midgard-app .midgard-abenteurer.midgard-handy:has(.ma-panel[data-panel="werkzeug"].aktiv) :is(.ma-vorraete, .ma-konto, .ma-unter) { display: none; }
+
+/* ---------------------------------------------------------------- Navigation unten */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-reiter.ma-reiter-handy {
+  position: relative; z-index: 30; flex: none;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; overflow: visible;
+  height: calc(var(--nav-h) + var(--unten)); margin: 0; padding: 0 4px var(--unten);
+  background: rgba(16, 20, 34, .92); border: 0; border-top: 1px solid var(--linie);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-mask-image: none; mask-image: none; scroll-snap-type: none;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-reiter-handy button,
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-reiter-handy button:not(.aktiv) {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  width: auto; min-width: 0; height: var(--nav-h); min-height: 0; margin: 0; padding: 6px 2px 4px;
+  background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--leise);
+  font: 600 .66rem/1.1 var(--schrift-text); letter-spacing: 0;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-reiter-handy button span,
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-reiter-handy button:not(.aktiv) span {
+  position: static; width: auto; height: auto; clip: auto; overflow: hidden; max-width: 100%; white-space: nowrap; text-overflow: ellipsis;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-reiter-handy button > i {
+  display: grid; place-items: center; width: 56px; height: 32px; margin: 0; border-radius: 16px; font-size: 1.1rem; opacity: 1; color: inherit; transition: background-color .2s ease;
+}
+/* eigene Pixelbilder der Reiter (bilder/reiter): auch für „Mehr“ und das Blatt, die kein data-reiter am Knopf tragen */
+html.midgard-app .midgard-abenteurer.midgard-handy :is(.ma-reiter-handy, .ma-mehr-blatt) button i.mit-bild {
+  background-image: var(--bild); background-repeat: no-repeat; background-position: center; background-size: 28px 28px; image-rendering: pixelated;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy :is(.ma-reiter-handy, .ma-mehr-blatt) button i.mit-bild::before { content: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-reiter-handy button:not(.aktiv) > i.mit-bild { opacity: .6; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-reiter-handy button.aktiv { color: var(--text); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-reiter-handy button.aktiv > i { background-color: var(--akzent-hell); color: var(--akzent); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-reiter-handy button:hover:not(:disabled) { background: none; }
+
+/* „Mehr“: Blatt von unten */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr {
+  position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end;
+  background: rgba(4, 6, 14, .55);
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr[hidden] { display: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr-blatt {
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 12px calc(14px + var(--unten));
+  background: var(--flaeche); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, .5);
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr-griff { width: 40px; height: 5px; margin: 2px auto 10px; border-radius: 3px; background: var(--rand); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr-blatt button {
+  justify-content: flex-start; gap: 14px; min-height: 56px; padding: 8px 12px; background: none; border-radius: 12px; color: var(--text); font-size: 1rem; text-align: left;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr-blatt button:hover:not(:disabled) { background: var(--flaeche-2); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr-blatt button > i:first-child { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background-color: var(--flaeche-2); color: var(--akzent); font-size: 1.05rem; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr-blatt button > i.mit-bild { background-size: 30px 30px; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr-blatt button span { flex: 1; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr-blatt .ma-mehr-pfeil { color: var(--leise); font-size: .85rem; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr-blatt button.aktiv { background: var(--akzent-hell); }
+@media (prefers-reduced-motion: no-preference) {
+  html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr:not([hidden]) { animation: ma-einblenden .18s ease-out; }
+  html.midgard-app .midgard-abenteurer.midgard-handy .ma-mehr:not([hidden]) .ma-mehr-blatt { animation: ma-hochschieben .26s cubic-bezier(.2, .9, .3, 1); }
+  html.midgard-app .midgard-abenteurer.midgard-handy .ma-panel.aktiv { animation: ma-einblenden .16s ease-out; }
+}
+@keyframes ma-einblenden { from { opacity: 0; } }
+@keyframes ma-hochschieben { from { transform: translateY(100%); } }
+
+/* ---------------------------------------------------------------- Inhalte der Reiter */
+html.midgard-app .midgard-abenteurer.midgard-handy .karte { margin: 0 0 12px; }
+html.midgard-app .midgard-abenteurer.midgard-handy :is(.ma-raster-uebersicht, .ma-raster-zwei) { display: block; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-spalte { display: contents; }
+
+/* Eigenschaften: zehn Kacheln in zwei Reihen */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-k-eig { padding: 12px; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-eigenschaften { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-eig {
+  position: relative; gap: 1px; padding: 8px 2px 7px; background: var(--flaeche-2); border: 0; border-radius: 12px; box-shadow: none;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-eig-name { color: var(--leise); font: 700 .7rem/1 var(--schrift-text); letter-spacing: .06em; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-eig-name.ma-wurf { display: block; margin: -8px -2px 0; padding: 8px 2px 2px; text-align: center; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-eig-name.ma-wurf::after { content: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-eig-wert { font: 700 1.3rem/1.15 var(--schrift-text); font-variant-numeric: tabular-nums; }
+html.midgard-app .midgard-abenteurer.midgard-handy input.ma-eig-wert { width: 100%; min-height: 30px; padding: 0; border: 0; background: none; text-align: center; font: 700 1.2rem/1 var(--schrift-text); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-eig-bonus { color: var(--akzent); font-size: .7rem; font-weight: 600; min-height: 1em; text-align: center; line-height: 1.1; }
+
+/* Große Werte (Abwehr, Resistenz, Grad …) */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-grosswerte,
+html.midgard-app .midgard-abenteurer.midgard-handy [data-panel=kampf] .ma-k-kampf .ma-grosswerte { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-gross {
+  align-items: flex-start; text-align: left; gap: 2px; min-width: 0; padding: 10px 12px; background: var(--flaeche-2); border: 0; border-radius: 12px; box-shadow: none; color: var(--text);
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-gross-name { color: var(--leise); font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-gross-wert { font: 700 1.45rem/1.15 var(--schrift-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-gross-wert.klein { font-size: 1.05rem; white-space: normal; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-gross small { font-size: .72rem; line-height: 1.3; }
+html.midgard-app .midgard-abenteurer.midgard-handy a.ma-gross.ma-wurf::after,
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-eig .ma-wurf::after { content: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy a.ma-gross.ma-wurf { position: relative; }
+/* Würfelsymbol (abenteurer-bogen.mjs hängt es an jeden Wurf-Link): dezent; bei Eigenschaften genügt der Hinweis per Tippen */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-wuerfelsymbol { margin-left: 4px; font-size: .7em; color: var(--akzent); opacity: .75; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-eig .ma-wuerfelsymbol { display: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy a.ma-gross.ma-wurf > .ma-wuerfelsymbol { position: absolute; top: 11px; right: 12px; margin: 0; font-size: .8rem; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-eig-name.ma-wurf { text-decoration: none; color: var(--akzent); }
+html.midgard-app .midgard-abenteurer.midgard-handy a.ma-gross.ma-wurf:active { background: var(--akzent-hell); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-resistenz a.ma-wurf { padding: 4px 2px; margin: -4px -2px; color: inherit; }
+
+/* Würfelbare Werte als Pillen */
+html.midgard-app .midgard-abenteurer.midgard-handy a.ma-wurf:not(.ma-gross, .ma-eig-name) { text-decoration: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy a.ma-wurf:not(.ma-gross):hover { text-decoration: none; color: inherit; }
+
+/* Rüstung */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-ruestung { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: start; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-ruestung .ma-gross { align-items: center; text-align: center; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-ruestung p.info { margin: 2px 0 0; }
+
+/* Zustände als Chips */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-zustand-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-zustand,
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-wurzel button.ma-zustand {
+  min-height: 40px; padding: 0 14px; margin: 0; border: 1px solid var(--rand); border-radius: 999px; background: none; color: var(--leise); font-size: .85rem; font-weight: 600;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy :is(.ma-zustand.an, .ma-wurzel button.ma-zustand.an) { background: var(--a1h); border-color: var(--a1); color: var(--text); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-zustand.an i { color: var(--a1); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-zustaende > p.info { display: none; }
+
+/* Fertigkeiten-Kurzliste der Übersicht */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-fert-kurz { columns: 1; margin: 0 -4px; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-fert-kurz li { align-items: center; min-height: 48px; padding: 4px; border-bottom: 1px solid var(--linie); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-fert-kurz li:last-child { border-bottom: 0; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-fert-kurz li > a.ma-wurf,
+html.midgard-app .midgard-abenteurer.midgard-handy td.ma-haupt a.ma-wurf,
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle td.ma-haupt:not(:has(a)) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 68px; height: 40px; margin: 0; padding: 0 12px;
+  border: 0; border-radius: 12px; background: var(--akzent-hell); color: var(--akzent); font: 700 1.05rem/1 var(--schrift-text); font-variant-numeric: tabular-nums;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy :is(.ma-fert-kurz li > a.ma-wurf, td.ma-haupt a.ma-wurf):active { background: var(--akzent); color: var(--auf-akzent); }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle td.ma-haupt:not(:has(a)) { background: var(--flaeche-2); color: var(--text); }
+html.midgard-app .midgard-abenteurer.midgard-handy td.ma-haupt a.ma-wurf i { font-size: .8rem; opacity: .85; }
+
+/* Einträge mit Bild */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-item { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; min-width: 0; color: var(--text); font-weight: 600; }
+html.midgard-app .midgard-abenteurer.midgard-handy a.ma-item img { width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--flaeche-2); object-fit: cover; }
+
+/* ---------------------------------------------------------------- Tabellen als Listenzeilen
+   Spaltenkopf steht per data-label (abenteurer-bogen.mjs) vor dem Wert; der würfelbare oder wichtigste
+   Wert (td.ma-haupt) rechts als Pille, die übrigen Werte klein in der zweiten Zeile. */
+html.midgard-app .midgard-abenteurer.midgard-handy :is(table.ma-tabelle, table.ma-boni):not(.ma-gradtabelle) { display: block; width: 100%; margin: 0 0 4px; overflow: visible; font-size: inherit; }
+html.midgard-app .midgard-abenteurer.midgard-handy :is(table.ma-tabelle, table.ma-boni):not(.ma-gradtabelle) thead { display: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy :is(table.ma-tabelle, table.ma-boni):not(.ma-gradtabelle) tbody { display: block; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) tbody tr {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 10px 0; border-bottom: 1px solid var(--linie); background: none;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) tbody:last-child tr:last-child { border-bottom: 0; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) tbody tr::before { content: ""; order: 3; flex: 0 0 100%; height: 0; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) td {
+  order: 4; display: block; width: auto; padding: 0; border: 0; color: var(--text); font-size: .82rem; text-align: left; white-space: normal;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) td[data-label]:not(:first-child, .ma-haupt)::before { content: attr(data-label) " "; color: var(--leise); font-weight: 500; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) td:first-child { order: 1; flex: 1 1 0; min-width: 0; font-size: .95rem; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) td.ma-haupt { order: 2; flex: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) td:has(> button.entfernen) { order: 2; flex: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) td:empty { display: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) td[colspan] { flex: 1 1 100%; order: 1; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) td.ma-warnung { flex: 1 1 100%; color: var(--schlecht); }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) td:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap: 6px; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle:not(.ma-gradtabelle) td input.ma-klein { width: 4em; min-height: 34px; padding: 0 6px; text-align: center; font-size: .9rem; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle td :is(.ma-wurf, .ma-item) { white-space: normal; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle tr.ma-gruppe { padding: 14px 0 4px; border: 0; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle tr.ma-gruppe th { display: block; flex: 1 1 100%; padding: 0; background: none; border: 0; color: var(--a7); font: 700 .75rem/1.2 var(--schrift-text); text-transform: uppercase; letter-spacing: .06em; text-align: left; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle tr.ma-gruppe::before { content: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy button.entfernen { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; background: none; color: var(--leise); font-size: 1.15rem; opacity: 1; }
+html.midgard-app .midgard-abenteurer.midgard-handy a.ma-zauberwurf { display: inline-grid; place-items: center; width: 36px; height: 36px; margin: 0 0 0 4px; padding: 0; border-radius: 10px; background: var(--akzent-hell); color: var(--akzent); font-size: .95rem; vertical-align: middle; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle.ma-zauberblatt:not(.ma-gradtabelle) td:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Boni und Zauber-PP: Raster aus kleinen Kacheln */
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-boni tbody tr,
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle.ma-zauber-pp:not(.ma-gradtabelle) tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0; border: 0; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-tabelle.ma-zauber-pp:not(.ma-gradtabelle) tbody tr::before { content: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy :is(table.ma-boni, table.ma-tabelle.ma-zauber-pp:not(.ma-gradtabelle)) td {
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--flaeche-2); text-align: left; font: 700 1rem/1.2 var(--schrift-text); white-space: nowrap;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy :is(table.ma-boni, table.ma-tabelle.ma-zauber-pp:not(.ma-gradtabelle)) td[data-label]::before { content: attr(data-label); color: var(--leise); font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-boni + p.info { margin-top: 8px; }
+
+/* Gradtabelle bleibt Tabelle */
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-gradtabelle { width: 100%; font-size: .85rem; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-gradtabelle :is(th, td) { padding: 8px 6px; border-bottom: 1px solid var(--linie); white-space: nowrap; }
+html.midgard-app .midgard-abenteurer.midgard-handy table.ma-gradtabelle tr.aktiv td { background: var(--akzent-hell); color: var(--akzent); }
+
+/* Ungelernt, Sinne, Zeilen, Texte */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-spalten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; columns: auto; margin: 0; padding: 0; list-style: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-spalten a.ma-wurf { display: block; padding: 10px 0; border-bottom: 1px solid var(--linie); font-size: .88rem; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-sinne { gap: 8px; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-sinne > span:not(.info) { padding: 6px 12px; border-radius: 999px; background: var(--flaeche-2); font-size: .85rem; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-sinne strong { color: var(--akzent); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-zeile { grid-template-columns: 8.5em minmax(0, 1fr); gap: 10px; min-height: 48px; margin: 0; border-bottom: 1px solid var(--linie); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-zeile:last-child { border-bottom: 0; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-zeile > span:first-child { font-size: .88rem; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-zeile .ma-wert { font-weight: 600; }
+html.midgard-app .midgard-abenteurer.midgard-handy textarea { min-height: 9em; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-knopfreihe { display: flex; flex-direction: column; gap: 8px; }
+html.midgard-app .midgard-abenteurer.midgard-handy .karte > button.ma-knopf,
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-knopfreihe > button { width: 100%; margin-top: 8px; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-protokoll { max-height: none; padding-left: 1.2em; font-size: .88rem; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-protokoll li { padding: 6px 0; border-bottom: 1px solid var(--linie); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-nachschlagen > summary { min-height: 48px; padding: 0 16px; border-radius: var(--radius); background: var(--flaeche); color: var(--text); font-weight: 600; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-nachschlagen[open] > summary { margin-bottom: 12px; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-last-balken { height: 8px; border: 0; border-radius: 4px; background: var(--flaeche-2); overflow: hidden; }
+html.midgard-app .midgard-abenteurer.midgard-handy p.ma-warnung { padding: 8px 12px; border-radius: 10px; background: var(--fehler-grund); color: var(--schlecht); font-size: .82rem; }
+
+/* ---------------------------------------------------------------- Werkzeug: Statusleiste */
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-werkzeug-leiste {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 14px 12px;
+  background: var(--grund); color: var(--leise); border: 0; border-bottom: 1px solid var(--linie); font-size: .85rem;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-werkzeug-leiste > i:first-child,
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-werkzeug-leiste .ma-zurueck-knopf { display: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-werkzeug-stand { flex: 1 1 100%; min-width: 0; color: var(--leise); font-size: .85rem; line-height: 1.4; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-freigabe {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 0; border-radius: 999px; background: var(--flaeche-2); color: var(--text); font-size: .8rem; font-weight: 600; white-space: nowrap;
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-freigabe.frei { background: rgba(76, 195, 138, .15); color: var(--gut); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-freigabe.offen { background: var(--warn-grund); color: var(--warn); }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-werkzeug-leiste .ma-knopf { min-height: 36px; padding: 0 12px; font-size: .85rem; }
+
+/* ---------------------------------------------------------------- Werkzeug: Schritte, Inhalt, Zurück/Weiter */
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .rahmen { display: block; min-height: 0; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste {
+  position: sticky; top: 0; z-index: 6; max-height: none; padding: 8px 0 8px; background: rgba(14, 18, 32, .94); border: 0; border-bottom: 1px solid var(--linie); box-shadow: none;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .charwahl { display: none; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .nav-titel { display: none; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol {
+  display: flex; flex-direction: row; gap: 6px; margin: 0; padding: 2px 14px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity;
+}
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol::-webkit-scrollbar { display: none; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste li { flex: none; scroll-snap-align: center; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol button {
+  gap: 7px; min-width: 40px; min-height: 40px; padding: 0 12px 0 6px; border-radius: 999px; background: var(--flaeche); color: var(--leise); font-size: .85rem; font-weight: 600; box-shadow: none; white-space: nowrap;
+}
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol button span:not(.nr) { display: none; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol button.aktiv span:not(.nr),
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol.cmt-lernen-nav button span:not(.nr) { display: inline; font-size: .85rem; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol button:not(:has(span:not(.nr):not([style*="none"]))) { padding-right: 6px; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol button.aktiv { background: var(--fh, var(--akzent-hell)); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--f, var(--akzent)); }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol button.aktiv::before { content: none; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste .nr {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--fh); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--f); font: 700 .8rem/1 var(--schrift-text);
+}
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol button.fertig .nr { background: var(--f); color: var(--ft); box-shadow: none; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste .nr.punkt { width: 10px; height: 10px; margin: 0 2px 0 6px; box-shadow: none; background: var(--f); }
+/* zweite Leiste (Lernen) als dezente Zeile unter den Schritten */
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol + ol, html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol.cmt-lernen-nav { margin-top: 6px; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol.cmt-lernen-nav button { min-height: 34px; padding: 0 12px 0 4px; background: none; box-shadow: inset 0 0 0 1px var(--linie); }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .seitenleiste ol.cmt-lernen-nav button.aktiv { background: var(--fh, var(--akzent-hell)); box-shadow: inset 0 0 0 1.5px var(--f, var(--akzent)); }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry :is(.versionshinweis, .speicherhinweis) { display: none; }
+
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry main { max-width: none; padding: 16px 12px 0; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .schritt-titel { margin: 0 0 14px; padding: 0; border: 0; color: var(--text); font: 700 1.35rem/1.2 var(--schrift-text); text-shadow: none; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .schritt-titel::before { content: none; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry h2 { font-size: 1.25rem; }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry h3 { font-size: 1rem; }
+
+/* Auswahlkarten (Typ, Rasse, Kauf) */
+html.midgard-app .midgard-handy .midgard-cmt :is(.typ, .option) {
+  display: block; width: 100%; margin: 0 0 8px; padding: 12px 14px; text-align: left; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 12px; color: var(--text); font-weight: 500;
+}
+html.midgard-app .midgard-handy .midgard-cmt button:is(.typ, .option) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; min-height: 52px; }
+html.midgard-app .midgard-handy .midgard-cmt :is(.typ, .option):hover:not(:disabled) { background: var(--flaeche-2); }
+html.midgard-app .midgard-handy .midgard-cmt :is(.typ, .option).gewaehlt { background: var(--akzent-hell); border-color: var(--akzent); box-shadow: none; }
+html.midgard-app .midgard-handy .midgard-cmt :is(.typ, .option) strong { font-family: var(--schrift-text); font-weight: 700; }
+html.midgard-app .midgard-handy .midgard-cmt :is(.typ, .option) small { color: var(--leise); }
+html.midgard-app .midgard-handy .midgard-cmt :is(.eig-kachel, .konto-kachel) { background: var(--flaeche-2); border-radius: 12px; }
+html.midgard-app .midgard-handy .midgard-cmt .eig-kachel strong { color: var(--akzent); font-family: var(--schrift-text); }
+html.midgard-app .midgard-handy .midgard-cmt :is(.bogen, .lerntabelle, .wichtig-info, .topf) { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius); box-shadow: none; }
+
+/* Zurück/Weiter: über der Leiste unten, im Griff des Daumens */
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .weiter {
+  position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px;
+  margin: 16px -12px 0; padding: 12px 12px; background: linear-gradient(180deg, rgba(14, 18, 32, 0), rgba(14, 18, 32, .96) 30%);
+}
+html.midgard-app .midgard-handy .ma-lernmodus .midgard-cmt.im-foundry .weiter, html.midgard-app .midgard-handy .ma-lernmodus .weiter { bottom: var(--unten); }
+html.midgard-app .midgard-handy .midgard-cmt.im-foundry .weiter button { flex: 1; min-height: 50px; border-radius: 14px; font-size: 1rem; }
+
+/* Dialoge des Werkzeugs */
+html.midgard-app .midgard-cmt .dialog-hintergrund { background: rgba(4, 6, 14, .6); backdrop-filter: blur(2px); }
+html.midgard-app .midgard-handy .midgard-cmt .dialog { background: var(--flaeche); border-radius: 20px; padding: 0 16px 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+html.midgard-app .midgard-handy .midgard-cmt .dialog > h3:first-child { margin: 0 0 8px; padding: 18px 0 10px; background: none; color: var(--text) !important; font-size: 1.1rem; border-bottom: 1px solid var(--linie); }
+
+/* Knopf „Mein Charakter“, wenn der Bogen geschlossen ist */
+html.midgard-app .midgard-handy-knopf {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px; border: 0; border-radius: 26px;
+  background: #f0b84a; color: #1d1504; font: 700 16px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+}
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-nachschlagen > summary { list-style: none; justify-content: space-between; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-nachschlagen > summary::-webkit-details-marker { display: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-nachschlagen > summary::after { content: "\f078"; font: 900 .8rem/1 "Font Awesome 6 Pro", "Font Awesome 6 Free", "Font Awesome 7 Pro", "Font Awesome 7 Free"; color: var(--leise); transition: transform .2s ease; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-nachschlagen[open] > summary::after { transform: rotate(180deg); }
+/* Geld: drei Felder nebeneinander, Einheit im Feld */
+html.midgard-app .midgard-abenteurer.midgard-handy div.ma-geld { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-geld-teil { position: relative; display: block; margin: 0; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-geld-teil input { width: 100%; padding-right: 2.6em; text-align: right; font-weight: 700; }
+html.midgard-app .midgard-abenteurer.midgard-handy .ma-geld-teil span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--leise); font-size: .8rem; font-weight: 600; pointer-events: none; }
+html.midgard-app .midgard-abenteurer.midgard-handy div.ma-geld > .info { grid-column: 1 / -1; margin: 4px 0 0; }
+html.midgard-app .midgard-abenteurer.midgard-handy p.ma-geld { margin: 0; font: 700 1.3rem/1.2 var(--schrift-text); }
+/* Lern-Wizard Schritt 1 (Werte vom Papierbogen): Löschknopf wie die übrigen, Felder mit kräftigerem Rand */
+html.midgard-app .midgard-handy .midgard-cmt button.lw-entfernen { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; border-radius: 50%; background: none; color: var(--leise); font-size: 1.2rem; }
+html.midgard-app .midgard-handy .midgard-cmt :is(.lw-feld input, .lw-pp-zahl, .lw-pp-neu input, .lw-pp-neu select) { min-height: 44px; border-color: var(--rand); border-radius: 10px; font-size: 16px; }
+
+/* ---------------------------------------------------------------- Kompendium-Browser (module/browser.mjs)
+   Bildschirmfüllend, eigener Kopf mit „Zurück“, Reiter als Pillen-Zeile (nur Zauber, Waffen, Rüstungen,
+   Ausrüstung), Suche mit einklappbaren Filtern, Einträge als Karten, Details als eigene Seite mit
+   Knopf „Hinzufügen“ (Ziehen geht am Handy nicht). */
+html.midgard-app .midgard-browser.midgard-handy .window-content { padding: 0; overflow: hidden; background: var(--grund); }
+html.midgard-app .midgard-browser.midgard-handy .mb-wurzel { position: relative; height: 100%; background: var(--grund); }
+html.midgard-app .midgard-browser.midgard-handy .mb-handy-kopf {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px;
+  padding: 8px 12px 6px; flex: none;
+}
+html.midgard-app .midgard-browser.midgard-handy .mb-handy-kopf h2 { margin: 0; border: 0; font: 700 1.15rem/1.2 var(--schrift-text); color: var(--text); text-align: center; }
+html.midgard-app .midgard-browser.midgard-handy .mb-fuer { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--leise); font-size: .85rem; text-align: right; }
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt :is(button.mb-schliessen, button.mb-zur-liste) {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px 0 4px;
+  background: none; border: 0; box-shadow: none; color: var(--akzent); font-size: 1rem; font-weight: 600;
+}
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt :is(button.mb-schliessen, button.mb-zur-liste):hover:not(:disabled) { background: none; }
+html.midgard-app .midgard-browser.midgard-handy .mb-reiter {
+  flex: none; flex-wrap: nowrap; gap: 8px; padding: 2px 12px 10px; overflow-x: auto; scrollbar-width: none;
+  background: none; border: 0;
+}
+html.midgard-app .midgard-browser.midgard-handy .mb-reiter::-webkit-scrollbar { display: none; }
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt .mb-reiter button {
+  flex: 1 1 0; min-width: max-content; margin: 0; min-height: 36px; padding: 0 10px; border: 1px solid var(--rand); border-radius: 999px;
+  background: var(--flaeche); color: var(--leise); font: 600 .86rem/1 var(--schrift-text);
+}
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt .mb-reiter button.aktiv { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
+html.midgard-app .midgard-browser.midgard-handy .mb-reiter .mb-pdf { display: none; }
+html.midgard-app .midgard-browser.midgard-handy .mb-hinweis {
+  flex: none; margin: 0 12px 8px; padding: 8px 10px; border: 0; border-radius: 10px;
+  background: var(--flaeche); color: var(--leise); font-size: .82rem; line-height: 1.35;
+}
+html.midgard-app .midgard-browser.midgard-handy .mb-hinweis i { color: var(--akzent); }
+html.midgard-app .midgard-browser.midgard-handy .mb-verwendbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+html.midgard-app .midgard-browser.midgard-handy .mb-alle { display: flex; flex: none; align-items: center; gap: 6px; margin: 0; color: var(--text); white-space: nowrap; }
+html.midgard-app .midgard-browser.midgard-handy .mb-alle input { width: 20px; height: 20px; margin: 0; }
+html.midgard-app .midgard-browser.midgard-handy .mb-haupt {
+  display: flex; flex-direction: column; gap: 0; flex: 1 1 auto; min-height: 0; padding: 0; background: var(--grund);
+}
+/* Suche und Filter */
+html.midgard-app .midgard-browser.midgard-handy .mb-filterleiste {
+  flex: none; flex-flow: row wrap; align-items: center; gap: 8px; padding: 0 12px 10px; overflow: visible;
+}
+html.midgard-app .midgard-browser.midgard-handy .mb-filterleiste.offen { max-height: 48dvh; overflow-y: auto; border-bottom: 1px solid var(--linie); }
+html.midgard-app .midgard-browser.midgard-handy .mb-filterleiste:not(.offen) > :not(.mb-suche, .mb-filter-knopf) { display: none; }
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt input.mb-suche { flex: 1 1 0; width: auto; min-width: 0; min-height: 42px; border-radius: 12px; font-size: 1rem; }
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt button.mb-filter-knopf { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 12px; border-radius: 12px; }
+html.midgard-app .midgard-browser.midgard-handy .mb-filter-knopf[aria-expanded="true"] { background: var(--akzent-hell); color: var(--akzent); }
+html.midgard-app .midgard-browser.midgard-handy .mb-filter-zahl:not(:empty) {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
+  background: var(--akzent); color: var(--auf-akzent); font-size: .75rem; font-weight: 700;
+}
+html.midgard-app .midgard-browser.midgard-handy .mb-filter { flex: 1 1 100%; }
+html.midgard-app .midgard-browser.midgard-handy .mb-filter legend { margin-bottom: 6px; color: var(--leise); font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+html.midgard-app .midgard-browser.midgard-handy .mb-chips { gap: 6px; }
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt button.mb-chip {
+  min-height: 34px; padding: 0 12px; border: 1px solid var(--rand); border-radius: 999px;
+  background: var(--flaeche); color: var(--text); font-size: .88rem;
+}
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt button.mb-chip.an { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt button.mb-mehr { min-height: 30px; padding: 0; background: none; border: 0; color: var(--akzent); text-decoration: none; font-size: .85rem; }
+html.midgard-app .midgard-browser.midgard-handy .mb-bereich input { width: 5.5em; min-height: 38px; }
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt button.mb-zuruecksetzen { min-height: 38px; }
+/* Liste als Karten */
+html.midgard-app .midgard-browser.midgard-handy .mb-liste {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 12px calc(16px + var(--unten));
+}
+html.midgard-app .midgard-browser.midgard-handy .mb-anzahl { margin: 0 2px 8px; color: var(--leise); font-size: .8rem; }
+html.midgard-app .midgard-browser.midgard-handy .mb-tabelle,
+html.midgard-app .midgard-browser.midgard-handy .mb-tabelle tbody { display: block; width: 100%; border: 0; background: none; }
+html.midgard-app .midgard-browser.midgard-handy .mb-tabelle thead { display: none; }
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt .mb-tabelle tr[data-id] {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 8px; padding: 12px 14px;
+  border: 1px solid var(--linie); border-radius: var(--radius); background: var(--flaeche); box-shadow: none;
+}
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt .mb-tabelle tr[data-id]:active { background: var(--flaeche-2); }
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt .mb-tabelle tr.mb-gesperrt { opacity: .55; }
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt .mb-tabelle td {
+  display: block; max-width: none; padding: 0; border: 0; background: none; overflow: visible;
+  white-space: nowrap; text-align: left; color: var(--text); font-size: .84rem; font-variant-numeric: tabular-nums;
+}
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt .mb-tabelle td:first-child { flex: 1 1 100%; white-space: normal; font-size: 1rem; }
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt .mb-tabelle td:not(:first-child):empty { display: none; }
+html.midgard-app .midgard-browser.midgard-handy .mb-tabelle td[data-label]::before { content: attr(data-label) " "; color: var(--leise); font-size: .78rem; }
+html.midgard-app .midgard-browser.midgard-handy .mb-name { max-width: none; gap: 10px; white-space: normal; }
+html.midgard-app .midgard-browser.midgard-handy .mb-name img { width: 34px; height: 34px; padding: 3px; border-radius: 10px; background: var(--flaeche-2); object-fit: contain; }
+html.midgard-app .midgard-browser.midgard-handy .mb-name-text { font-weight: 600; line-height: 1.25; }
+html.midgard-app .midgard-browser.midgard-handy .mb-grund { display: block; margin: 4px 0 0 44px; color: var(--warn); font-size: .78rem; }
+/* Details als eigene Seite */
+html.midgard-app .midgard-browser.midgard-handy .mb-detail { display: none; }
+html.midgard-app .midgard-browser.midgard-handy .mb-wurzel.mb-detail-offen .mb-detail {
+  display: block; position: absolute; inset: 0; z-index: 5; overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px 16px calc(24px + var(--unten)); border: 0; border-radius: 0; outline: 0; background: var(--grund); box-shadow: none;
+}
+html.midgard-app .midgard-browser.midgard-handy .mb-detail h3 {
+  gap: 12px; margin: 6px 0 12px; border: 0; font: 700 1.35rem/1.2 var(--schrift-name); color: var(--text) !important;
+}
+html.midgard-app .midgard-browser.midgard-handy .mb-detail h3 img { width: 48px; height: 48px; padding: 5px; border-radius: 14px; background: var(--flaeche); object-fit: contain; }
+html.midgard-app .midgard-browser.midgard-handy .mb-grund-detail { margin: 0 0 12px; padding: 8px 10px; border-radius: 10px; background: var(--warn-grund); color: var(--warn); font-size: .85rem; }
+html.midgard-app .midgard-browser.midgard-handy .midgard-cmt button.mb-hinzufuegen {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin: 0 0 14px;
+  border-radius: 14px; font-size: 1rem; font-weight: 700;
+}
+html.midgard-app .midgard-browser.midgard-handy .mb-detail dl {
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 0; margin: 0 0 14px; padding: 4px 14px;
+  border-radius: var(--radius); background: var(--flaeche);
+}
+html.midgard-app .midgard-browser.midgard-handy .mb-detail :is(dt, dd) { padding: 9px 0; border-bottom: 1px solid var(--linie); font-size: .9rem; }
+html.midgard-app .midgard-browser.midgard-handy .mb-detail dt { padding-right: 14px; color: var(--leise); font-weight: 500; }
+html.midgard-app .midgard-browser.midgard-handy .mb-detail dd { text-align: right; overflow-wrap: anywhere; }
+html.midgard-app .midgard-browser.midgard-handy .mb-detail :is(dt, dd):nth-last-child(-n+2) { border-bottom: 0; }
+html.midgard-app .midgard-browser.midgard-handy .mb-beschreibung { margin: 0; padding: 0 2px; border: 0; font-size: .95rem; line-height: 1.55; }
+html.midgard-app .midgard-browser.midgard-handy .mb-leer { display: none; }
+
+/* ---------------------------------------------------------------- Journale (Regelwerke, Verweise im Text)
+   module/handy.mjs journalHandy setzt .midgard-handy und .midgard-journal-handy. Foundrys Seitenleiste zeigt am
+   Handy nur Seitennummern, der Titelkopf über der Seite ist breiter als der Bildschirm: beides aus, dafür die
+   eigene Seitenwahl .midgard-journal-wahl. Die Selektoren decken die Seitenleiste als aside und als .journal-sidebar ab. */
+html.midgard-app .midgard-journal-handy :is(.journal-sidebar, .window-content > aside, .window-content > .sidebar),
+html.midgard-app .midgard-journal-handy :is(.journal-header, .journal-entry-content > header) { display: none !important; }
+html.midgard-app .application.midgard-journal-handy .window-content {
+  display: flex; flex-direction: column; overflow: hidden; padding: 0; gap: 0;
+}
+html.midgard-app .midgard-journal-handy :is(.journal-entry-content, .journal-entry-pages) {
+  flex: 1 1 auto; min-width: 0; min-height: 0; width: auto; max-width: none; margin: 0;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+}
+html.midgard-app .midgard-journal-handy .journal-entry-pages { padding: 12px 16px calc(24px + var(--unten)); }
+html.midgard-app .midgard-journal-handy .journal-entry-page { font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
+html.midgard-app .midgard-journal-handy .journal-entry-page .journal-page-content { max-width: none; }
+html.midgard-app .midgard-journal-handy .journal-entry-page .journal-page-header h1 { font-size: 1.6em; }
+html.midgard-app .midgard-journal-handy .journal-entry-page :is(img, video, table) { max-width: 100%; height: auto; }
+html.midgard-app .midgard-journal-handy .journal-entry-page table { display: block; overflow-x: auto; }
+html.midgard-app .midgard-journal-handy .journal-page-content a.content-link { white-space: normal; }
+html.midgard-app .midgard-journal-handy .midgard-journal-wahl {
+  flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px 8px;
+  background: var(--grund); border-bottom: 1px solid var(--linie);
+}
+html.midgard-app .midgard-journal-handy .midgard-journal-seite {
+  flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; border: 0; border-radius: 12px;
+  background: var(--flaeche-2); color: var(--text); font: 600 15px/1.2 var(--schrift-text);
+}
+html.midgard-app .midgard-journal-handy .midgard-journal-pfeil {
+  flex: none; width: 44px; height: 44px; display: grid; place-items: center; margin: 0; padding: 0;
+  border: 0; border-radius: 12px; background: var(--flaeche-2); color: var(--text); box-shadow: none;
+}
+html.midgard-app .midgard-journal-handy .midgard-journal-pfeil:disabled { opacity: .35; }
+html.midgard-app .midgard-journal-handy .midgard-journal-pfeil i { font-family: "Font Awesome 6 Pro", "Font Awesome 6 Free", "Font Awesome 7 Pro", "Font Awesome 7 Free"; font-weight: 900; }

@@ -9,7 +9,7 @@ import { SYSTEM_ID, packId } from "./kategorien.mjs";
 import { textzeilen } from "./pdf/textzeilen.mjs";
 import { zauberAusArkanum, zaubermittelAusArkanum, zauberAusBuch } from "./pdf/arkanum.mjs";
 import { fertigkeitenAusKodex, typenUndRassenAusKodex, ruestungenAusKodex } from "./pdf/kodex.mjs";
-import { buchErkennen, ausgabeFingerabdruck, GEPRUEFTE_AUSGABEN } from "./pdf/erkennung.mjs";
+import { buchErkennen, ausgabeFingerabdruck, GEPRUEFTE_AUSGABEN, tabellensammlungErkennen } from "./pdf/erkennung.mjs";
 import KOMPENDIUM from "../daten/kompendium.js";
 import { zuordnen, alsHtml, gegliedertAlsHtml } from "./pdf/zuordnen.mjs";
 import { regelnAusBuch, REGELBEREICHE } from "./pdf/regeln.mjs";
@@ -24,6 +24,7 @@ import { GEGNER_PACK, gegnerPackHolen, HANDOUT_PACK, KARTEN_PACK } from "./kompe
 import { materialDokument, handoutImNamen } from "./pdf/abbildungen.mjs";
 import { bildmaterialImportieren } from "./bildmaterial.mjs";
 import { weltkarteFreischalten } from "./weltkarte.mjs";
+import { tabellensammlungImportieren } from "./tabellensammlung.mjs";
 
 const PFAD = `systems/${SYSTEM_ID}/vendor/pdfjs`;
 let pdfjs = null;
@@ -91,6 +92,15 @@ export async function pdfImportieren(daten, { dateiname = "PDF", stumm = false, 
   try {
     const lib = await pdfjsLaden();
     const doc = await lib.getDocument({ data: new Uint8Array(daten), verbosity: 0 }).promise;
+    // Tabellensammlung: erkannt am Schlüssel (Wortlaut nur verschlüsselt im System), schreibt Rolltabellen und Journale für den GM-Screen
+    const tabellen = await tabellensammlungImportieren(doc);
+    if (tabellen.ok) {
+      await protokollieren({ datei: dateiname, buch: "Tabellensammlung", fingerabdruck: `${doc.numPages} Seiten`, gepruefteAusgabe: true });
+      const bericht = { buch: "Tabellensammlung", dateiname, tabellensammlung: tabellen, teile: [] };
+      Hooks.callAll("midgardKompendienGeaendert");
+      if (!stumm) tabellenBerichtZeigen(bericht);
+      return bericht;
+    }
     const zeilen = await textzeilen(doc);
     // Textprüfung: Wörterbuch des Buches für Trennungen und Absatzanfänge (gilt bis zum Ende des Imports)
     textPruefen(zeilen);
@@ -123,6 +133,17 @@ export async function pdfImportieren(daten, { dateiname = "PDF", stumm = false, 
       return bericht;
     }
     if (!erkannt.buch) {
+      // Tabellensammlung, die der GM-Screen-Import oben nicht übernommen hat: kein Regelwerk, klarer Hinweis statt „nicht erkannt“
+      const sammlung = tabellensammlungErkennen(zeilen);
+      if (sammlung !== null) {
+        const text = /mysterium/.test(sammlung)
+          ? "Das ist die Tabellensammlung zum Mysterium (Lern- und Trainingslisten). Ihre Lernkosten sind im System schon enthalten, ein Import ist nicht nötig. Zauber und Regeltexte kommen aus dem Buch selbst: bitte „Das Mysterium“ importieren."
+          : /kodex|arkanum/.test(sammlung)
+            ? "Das ist eine Tabellensammlung zu Kodex und Arkanum, aber nicht die Ausgabe, aus der das System die Tabellen für den GM-Screen lesen kann (Tabellensammlung 1403, 15 Seiten)."
+            : "Das ist eine Tabellensammlung, kein Regelwerk; aus ihr legt das System nichts an.";
+        ui.notifications.info(`${dateiname}: ${text}`, { permanent: true });
+        return null;
+      }
       ui.notifications.warn(`${dateiname}: kein unterstütztes Regelwerk erkannt (unterstützt: Der Kodex, Das Arkanum, Das Bestiarium, Dunkle Mächte, Das Mysterium, Ars Armorum, Die Welt und Midgard-Abenteuerbände; ${erkannt.treffer} von ${erkannt.gesamt} Merkmalen gefunden).`);
       return null;
     }
@@ -550,9 +571,19 @@ async function regelnSchreiben(zeilen, buch, { zusatz = null } = {}) {
     });
     const neu = [];
     let nr = 0;
+    // Gleichnamige Kapitel oder Abschnitte (Mysterium: „Zaubersalze“ auf S. 32 und S. 44) bekämen dieselbe ID,
+    // Foundry lehnt dann den ganzen Import ab. Die erste behält die bisherige ID (Verweise bleiben gültig),
+    // jede weitere bekommt die Seitenzahl dazu.
+    const vergeben = new Set();
+    const journalId = (schluessel, seite) => {
+      let id = stabileId(schluessel);
+      for (let n = 0; vergeben.has(id); n++) id = stabileId(`${schluessel}|S.${seite}${n ? `|${n}` : ""}`);
+      vergeben.add(id);
+      return id;
+    };
     for (const k of kapitel) {
       const ordner = await ordnerPfad(pack, [buch, k.teil], "JournalEntry", { buch });
-      const kapId = stabileId(`${buch}|${k.titel}`);
+      const kapId = journalId(`${buch}|${k.titel}`, k.seite);
       const seiten = [];
       // Kapitelbild des Buchteils (bilder/kapitel/<buchteil>), sobald geliefert
       const kapitelBild = bildPfad(`kapitel/${slug(k.teil)}`);
@@ -563,7 +594,7 @@ async function regelnSchreiben(zeilen, buch, { zusatz = null } = {}) {
         const kinder = [];
         for (let j = i + 1; j < k.seiten.length && k.seiten[j].ebene === 4; j++) kinder.push(k.seiten[j]);
         if (kinder.length >= 3) {
-          const listeId = stabileId(`${buch}|${k.titel}|Liste|${s.titel}`);
+          const listeId = journalId(`${buch}|${k.titel}|Liste|${s.titel}`, s.seite);
           const listenSeiten = kinder.map((c, n) => seiteDaten(s.titel, c, n, 1));
           neu.push({ _id: listeId, name: s.titel, folder: ordner, sort: (nr++) * 100, flags: { [SYSTEM_ID]: { buch, seite: s.seite } }, pages: listenSeiten });
           // im Kapitel: Abschnitt mit Verweisen auf die Einzelseiten
@@ -581,7 +612,7 @@ async function regelnSchreiben(zeilen, buch, { zusatz = null } = {}) {
     }
     // zusätzliche Journale (z. B. die Wesensfamilien des Bestiariums), Ordner Buch › Teil
     for (const j of zusatz ? zusatz(pack) : []) {
-      neu.push({ _id: stabileId(`${buch}|${j.name}`), name: j.name, folder: await ordnerPfad(pack, [buch, j.teil], "JournalEntry", { buch }),
+      neu.push({ _id: journalId(`${buch}|${j.name}`, j.seite), name: j.name, folder: await ordnerPfad(pack, [buch, j.teil], "JournalEntry", { buch }),
         sort: (nr++) * 100, flags: { [SYSTEM_ID]: { buch, seite: j.seite } }, pages: j.pages });
     }
     if (neu.length) await JournalEntry.createDocuments(neu, { pack: pack.collection, keepId: true });
@@ -599,6 +630,16 @@ function textpruefungHtml(t) {
     ${liste("Zerrissene Wörter verbunden", t.zusammengefuegt)}
     ${liste("Vorzeitige Umbrüche zusammengeführt", t.umbrueche)}
     ${liste("Verdächtig, bitte im Buch prüfen", t.verdaechtig, (x) => `${x.art}${x.seite ? ` S. ${x.seite}` : ""}: ${x.text}`)}`;
+}
+
+function tabellenBerichtZeigen(b) {
+  const e = b.tabellensammlung;
+  const inhalt = `<div class="midgard-bericht"><p>Aus <strong>${esc(b.dateiname)}</strong> erkannt: <strong>Tabellensammlung</strong>.</p>
+    <p>Angelegt: Kompendium „Midgard: Würfeltabellen“ mit ${e.tabellen} Rolltabellen (1W100) und Kompendium „Midgard: Tabellensammlung“ mit ${e.eintraege} Journaleinträgen (${e.seiten} Seiten, je Tabelle eine Seite).</p>
+    <p class="hinweis">Für den GM-Screen: Kompendium öffnen, Einträge in die Welt importieren und im Modul „GM Screen“ per Ziehen in die Zellen legen (Rolltabellen mit Würfelknopf, Journalseiten einzeln). Ein erneuter Import ersetzt beide Kompendien vollständig.</p></div>`;
+  const D = foundry.applications?.api?.DialogV2;
+  if (D) D.prompt({ window: { title: "Tabellensammlung importiert" }, content: inhalt, ok: { label: "OK" }, rejectClose: false }).catch(() => {});
+  else ui.notifications.info(`Midgard: ${e.tabellen} Rolltabellen und ${e.eintraege} Journaleinträge angelegt.`);
 }
 
 function weltBerichtZeigen(b) {

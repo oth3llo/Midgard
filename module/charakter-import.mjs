@@ -1,4 +1,4 @@
-// Charaktere von außerhalb übernehmen: Charakter-Code der Handy-Fassung (charaktergenerator/tisch.html,
+// Charaktere von außerhalb übernehmen: Charakter-Code der Handy-Fassung (system/charaktergenerator/tisch.html,
 // Nachricht mit Zusammenfassung und Code) oder exportiertes JSON der Browser-Fassung. Daraus entsteht ein
 // Abenteurer, den das Erschaffungs- und Lernwerkzeug verwaltet, als wäre er im Bogen gebaut worden.
 // Das Paket liefert die Handy-Fassung nicht aus (Erschaffung nur nach Kodex-Import in Foundry).

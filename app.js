@@ -137,7 +137,16 @@
     S = vorgabenAnwenden(BIBL.charaktere[BIBL.aktiv] || Object.values(BIBL.charaktere)[0]);
   }
   function speichern() {
-    if (FOUNDRY) { if (opts.speichere) opts.speichere(S, auswertung()); return; }
+    if (FOUNDRY) {
+      if (!opts.speichere) return;
+      // Lernkorb offen: Vormerken ändert den gespeicherten Stand nicht; nur echte Änderungen schreiben,
+      // sonst überschriebe das verzögerte Speichern eine Änderung der Spielleitung mit dem alten Stand
+      const z = zustandOhneKorb(), text = korb ? JSON.stringify(z) : null;
+      if (korb && text === zuletztGespeichert) return;
+      zuletztGespeichert = text ?? JSON.stringify(z);
+      opts.speichere(z, mitBasis(auswertung));
+      return;
+    }
     BIBL.charaktere[S.id] = S; BIBL.aktiv = S.id;
     try { localStorage.setItem(BIBLIOTHEK, JSON.stringify(BIBL)); } catch (e) { /* privat/gesperrt: ohne Speicher weiter */ }
   }
@@ -1564,7 +1573,7 @@
     return () => huelle.remove();
   }
   function nachOben() {
-    if (FOUNDRY) { const c = wurzel.closest(".window-content"); if (c) c.scrollTop = 0; }
+    if (FOUNDRY) { const c = wurzel.closest(".ma-scroll, .window-content"); if (c) c.scrollTop = 0; } // .ma-scroll: Handy-Ansicht des Bogens
     else window.scrollTo(0, 0);
   }
   function drucken() {
@@ -1594,6 +1603,7 @@
   // extra: zusätzlicher Inhalt im Fenster (z. B. die Waffen einer Waffenfertigkeit mit Schaden)
   // fert: { lname, waffe } zeigt über der Frage, was die Fertigkeit beinhaltet (Beschreibung aus dem Kodex)
   function lernenBestaetigen(was, stufe, kosten, aktion, extra = null, fert = null) {
+    if (korb) { aktion(); return; } // Vormerken: ohne Rückfrage, im Korb wieder zu entfernen
     const beschr = fert ? fertigkeitBeschreibung(fert.lname, fert.waffe) : null;
     fenster("Lernen bestätigen", (zu) => [beschr,
       h("p", {}, `Willst du wirklich ${was}${stufe ? ` auf Stufe ${stufe}` : ""} für ${kosten} lernen?`), extra,
@@ -1748,10 +1758,8 @@
   const MEHRFACH = ["Sprechen:Sprache", "Schreiben:Sprache", "Landeskunde", "Überleben"];
   const lernAnsichten = [
     { id: "konto", titel: "Konto und Grad" },
-    { id: "fert", titel: "Fertigkeiten" },
-    { id: "waffen", titel: "Waffen" },
-    { id: "zauber", titel: "Zauber", nur: () => !!(L.zauberKosten[S.klasse] && Object.keys(L.zauberKosten[S.klasse]).length) },
-    { id: "baum", titel: "Lernbaum", nur: () => !FOUNDRY }, // in Foundry: Reiter „Entwicklung“ im Bogen
+    // einziger Lernweg ist der Lernstern; in Foundry steht er im Reiter „Entwicklung“ des Bogens
+    { id: "stern", titel: "Lernstern", nur: () => !FOUNDRY },
     { id: "protokoll", titel: "Protokoll" },
   ];
   function gradAus(es) {
@@ -1804,23 +1812,131 @@
 
   function zahlungMerken(s, key, ziel, z) { ((s.zahlungen = s.zahlungen || {})[key] = s.zahlungen[key] || {})[ziel] = z; }
   const lernSchluessel = (e, spez) => (e.waffe ? "W:" + e.lname : "F:" + e.lname + "|" + (spez || ""));
-  // Buchung mit Rückgängig: vorher wird der Spielstand (ohne Protokoll) gesichert
-  function buchen(text, aenderung) {
+  // Buchung mit Rückgängig: vorher wird der Spielstand (ohne Protokoll) gesichert.
+  // lernen: Lernbuchung (Steigern, neu lernen, Zauber); bei offenem Korb wird sie nur vorgemerkt.
+  // lernen.schluessel: Fertigkeit bzw. Waffe, von der spätere Vormerkungen derselben Fertigkeit abhängen.
+  function buchen(text, aenderung, lernen = null) {
+    if (korb && lernen) { korbAufnehmen(text, aenderung, lernen.schluessel || null); return; }
+    aufBasis(() => {
+      protokollieren(text, aenderung);
+      neuZeichnen();
+    });
+  }
+  function protokollieren(text, aenderung) {
     const vorher = JSON.parse(JSON.stringify({ spiel: Object.assign({}, S.spiel, { protokoll: undefined }), eig: S.eig, pAwurf: S.pAwurf, Wkwurf: S.Wkwurf, Au: S.Au, festPA: S.festPA ?? null, festWk: S.festWk ?? null }));
     aenderung(S.spiel);
     S.spiel.protokoll.unshift({ zeit: new Date().toISOString(), text, vorher });
-    neuZeichnen();
   }
   function rueckgaengig() {
-    const e = S.spiel.protokoll[0];
+    const e = (korb ? korb.basis : S.spiel).protokoll[0];
     if (!e) return;
-    frage("Letzte Buchung rückgängig machen?", e.text, "Rückgängig", () => {
+    frage("Letzte Buchung rückgängig machen?", e.text, "Rückgängig", () => aufBasis(() => {
+      const oben = S.spiel.protokoll[0];
+      if (!oben || oben.zeit !== e.zeit || oben.text !== e.text) return;
       const prot = S.spiel.protokoll.slice(1);
-      S.spiel = Object.assign(leeresSpiel(), e.vorher.spiel, { protokoll: prot });
-      S.eig = e.vorher.eig; S.pAwurf = e.vorher.pAwurf; S.Wkwurf = e.vorher.Wkwurf; S.Au = e.vorher.Au;
-      S.festPA = e.vorher.festPA ?? null; S.festWk = e.vorher.festWk ?? null;
+      S.spiel = Object.assign(leeresSpiel(), klon(oben.vorher.spiel), { protokoll: prot });
+      S.eig = oben.vorher.eig; S.pAwurf = oben.vorher.pAwurf; S.Wkwurf = oben.vorher.Wkwurf; S.Au = oben.vorher.Au;
+      S.festPA = oben.vorher.festPA ?? null; S.festWk = oben.vorher.festWk ?? null;
       neuZeichnen();
-    });
+    }));
+  }
+
+  // ---------------------------------------------------------------- Lernkorb (Lern-Wizard)
+  // Im Wizard wird erst vorgemerkt und am Ende gemeinsam gebucht. Vorgemerktes ist sofort vom Konto
+  // abgezogen: S.spiel ist der Stand mit Korb, darum rechnen Auswahl, Kosten und Lernfenster gegen das,
+  // was übrig bleibt. korb.basis ist der Stand ohne Korb; nur er wird gespeichert und an den Bogen
+  // gegeben. Jede Vormerkung behält ihre Änderung (dieselbe wie beim Buchen) und lässt sich auf einer
+  // neuen Basis wiederholen: beim Entfernen einer Vormerkung, bei Buchungen außerhalb des Korbs und wenn
+  // die Spielleitung den Charakter von außen ändert. Wird eine Stufe entfernt, fallen spätere
+  // Vormerkungen derselben Fertigkeit mit weg (ihre Kosten setzen die frühere Stufe voraus).
+  let korb = null; // { basis, eintraege: [{ text, aenderung, schluessel, ep, gold, pp }] }
+  let zuletztGespeichert = null;
+  const klon = (x) => JSON.parse(JSON.stringify(x));
+  const ppSummeVon = (sp) => summe(Object.values(sp.pp || {}).filter((n) => n > 0));
+  function korbOeffnen() { if (!korb) { korb = { basis: klon(S.spiel), eintraege: [] }; zuletztGespeichert = JSON.stringify(S); } }
+  function korbAufnehmen(text, aenderung, schluessel) {
+    const vor = { ep: S.spiel.ep, gold: S.spiel.gold, pp: ppSummeVon(S.spiel) };
+    aenderung(S.spiel);
+    korb.eintraege.push({ text, aenderung, schluessel, ep: vor.ep - S.spiel.ep, gold: vor.gold - S.spiel.gold, pp: vor.pp - ppSummeVon(S.spiel) });
+    neuZeichnen();
+  }
+  // Vormerkungen auf einer Basis wiederholen; was dort nicht mehr bezahlbar ist, fällt samt Abhängigen weg
+  function korbWiederholen(basis, eintraege) {
+    S.spiel = klon(basis);
+    korb = { basis: klon(basis), eintraege: [] };
+    const weg = [], gesperrt = new Set();
+    for (const e of eintraege) {
+      if (e.schluessel && gesperrt.has(e.schluessel)) { weg.push(e); continue; }
+      const sicher = klon(S.spiel);
+      const vor = { ep: S.spiel.ep, gold: S.spiel.gold, pp: ppSummeVon(S.spiel) };
+      e.aenderung(S.spiel);
+      if (S.spiel.ep < 0 || S.spiel.gold < 0 || Object.values(S.spiel.pp).some((n) => n < 0)) {
+        S.spiel = sicher; weg.push(e);
+        if (e.schluessel) gesperrt.add(e.schluessel);
+        continue;
+      }
+      korb.eintraege.push(Object.assign(e, { ep: vor.ep - S.spiel.ep, gold: vor.gold - S.spiel.gold, pp: vor.pp - ppSummeVon(S.spiel) }));
+    }
+    return weg;
+  }
+  // Etwas auf dem Stand ohne Korb ausführen (Buchung, Rückgängig), danach die Vormerkungen wiederholen
+  function aufBasis(fn) {
+    if (!korb) return fn();
+    const eintraege = korb.eintraege;
+    S.spiel = klon(korb.basis);
+    korb = null;
+    try { fn(); } finally {
+      const weg = korbWiederholen(S.spiel, eintraege);
+      neuZeichnen();
+      if (weg.length) meldung("Vormerkungen entfernt", `Nicht mehr bezahlbar: ${weg.map((e) => e.text).join("; ")}.`);
+    }
+  }
+  // Abhängige: spätere Vormerkungen derselben Fertigkeit
+  function korbAbhaengige(i) {
+    const e = korb?.eintraege[i];
+    return e?.schluessel ? korb.eintraege.filter((x, j) => j > i && x.schluessel === e.schluessel) : [];
+  }
+  function korbEntfernen(i) {
+    if (!korb || !korb.eintraege[i]) return;
+    const raus = new Set([korb.eintraege[i], ...korbAbhaengige(i)]);
+    korbWiederholen(korb.basis, korb.eintraege.filter((e) => !raus.has(e)));
+    neuZeichnen();
+  }
+  function korbVerwerfen() {
+    if (!korb) return;
+    S.spiel = klon(korb.basis);
+    korb = null;
+    neuZeichnen();
+  }
+  // Abschluss: jede Vormerkung wird eine eigene Buchung im Protokoll (einzeln rückgängig zu machen)
+  function korbAbschliessen() {
+    if (!korb) return 0;
+    const eintraege = korb.eintraege;
+    S.spiel = klon(korb.basis);
+    korb = null;
+    for (const e of eintraege) protokollieren(e.text, e.aenderung);
+    neuZeichnen();
+    return eintraege.length;
+  }
+  // Stand ohne Korb, für Speichern, Bogen und Auswertung
+  function mitBasis(fn) {
+    if (!korb) return fn();
+    const mit = S.spiel;
+    S.spiel = korb.basis;
+    try { return fn(); } finally { S.spiel = mit; }
+  }
+  const zustandOhneKorb = () => (korb ? Object.assign({}, S, { spiel: korb.basis }) : S);
+  // Von außen geänderter Charakter (z. B. EP von der Spielleitung) bei offenem Korb: neue Basis, Korb wiederholen
+  function korbNeueBasis(zustand) {
+    const eintraege = korb ? korb.eintraege : [];
+    const neu = normalisieren(zustand || {});
+    for (const k of Object.keys(S)) if (k !== "spiel") delete S[k];
+    Object.assign(S, neu);
+    zuletztGespeichert = JSON.stringify(S);
+    korb = null;
+    const weg = eintraege.length ? korbWiederholen(S.spiel, eintraege) : [];
+    neuZeichnen();
+    return weg.map((e) => e.text);
   }
 
   function kontoKacheln() {
@@ -1840,45 +1956,77 @@
     const teile = [kontoKacheln()];
     // Gradaufstieg
     if (gradAus(sp.es) > sp.gradBestaetigt) teile.push(gradAufstieg(sp.gradBestaetigt + 1));
-    // Gutschriften
-    let ep = null, gold = null, grund = "";
     const sl = darfVergeben();
-    teile.push(karte("Erhalten und ausgeben",
-      info(sl ? "EP aus dem Abenteuer erhöhen verfügbare EP und Erfahrungsschatz. Gold kann positiv (Belohnung) oder negativ (Einkauf) gebucht werden."
-        : "Gold kann positiv (Belohnung) oder negativ (Einkauf) gebucht werden. EP schreibt die Spielleitung gut."),
-      h("div", { class: "raster3" },
-        sl ? feld("Erfahrungspunkte", h("input", { type: "number", class: "zahl breit", min: 0, oninput: (ev) => (ep = zahl(ev.target.value)) })) : null,
-        feld("Gold (GS, minus = ausgeben)", h("input", { type: "number", class: "zahl breit", oninput: (ev) => (gold = zahl(ev.target.value)) })),
-        feld("Anlass", h("input", { type: "text", placeholder: "z. B. Abenteuer „Die Mühle“", oninput: (ev) => (grund = ev.target.value) }))),
-      h("div", { class: "knopfreihe" }, h("button", { type: "button", class: "haupt", onclick: () => {
-        if (!sl) ep = null;
-        if (!ep && !gold) return;
-        const teileText = [ep ? `${fmt(ep)} EP` : null, gold ? `${gold > 0 ? "+" : ""}${fmt(gold)} GS` : null].filter(Boolean).join(", ");
-        buchen(`${teileText}${grund ? " – " + grund : ""}`, (s) => { s.ep += ep || 0; s.es += ep || 0; s.gold += gold || 0; });
-      } }, "Buchen"))));
+    if (FOUNDRY) teile.push(info("Gelernt wird im Lernstern im Reiter „Entwicklung“ des Bogens."));
+    // Sitzung nachtragen (Spielleitung): EP, Gold und die Praxispunkte vom Papier in einer Buchung
+    if (sl) teile.push(sitzungNachtragen());
+    else {
+      let gold = null, grund = "";
+      teile.push(karte("Erhalten und ausgeben",
+        info("Gold kann positiv (Belohnung) oder negativ (Einkauf) gebucht werden. EP und Praxispunkte trägt die Spielleitung nach."),
+        h("div", { class: "raster3" },
+          feld("Gold (GS, minus = ausgeben)", h("input", { type: "number", class: "zahl breit", oninput: (ev) => (gold = zahl(ev.target.value)) })),
+          feld("Anlass", h("input", { type: "text", placeholder: "z. B. Einkauf in Thame", oninput: (ev) => (grund = ev.target.value) }))),
+        h("div", { class: "knopfreihe" }, h("button", { type: "button", class: "haupt", onclick: () => {
+          if (!gold) return;
+          buchen(`${gold > 0 ? "+" : ""}${fmt(gold)} GS${grund ? " – " + grund : ""}`, (s) => { s.gold += gold; });
+        } }, "Buchen"))));
+      teile.push(karte("Praxispunkte", info("Praxispunkte schreibt die Spielleitung gut (Kodex S. 152). Im Lernstern werden sie beim Steigern zuerst verrechnet (grüner Belag auf der Kette)."), ppListe() || info("Noch keine Praxispunkte.")));
+    }
     if (sl) teile.push(karte("Konto korrigieren (Spielleitung)",
-      info("Setzt die Werte direkt, etwa nach analogem Spiel oder zum Berichtigen. Jede Änderung steht im Protokoll und lässt sich rückgängig machen."),
+      info("Setzt die Werte direkt, etwa zum Berichtigen. Jede Änderung steht im Protokoll und lässt sich rückgängig machen."),
       h("div", { class: "raster3" }, feld("Erfahrungsschatz (ES)", kontoEingabe("es", "ES")), feld("EP verfügbar", kontoEingabe("ep", "EP")), feld("Gold (GS)", kontoEingabe("gold", "Gold")))));
-    // PP
-    const ziele = gelernteListe().map((g) => [g.key, g.titel]);
-    const zk = L.zauberKosten[S.klasse] || {};
-    for (const gruppe of Object.keys(zk)) ziele.push(["Z:" + gruppe, "Zaubern: " + gruppe]);
-    let ppZiel = "", ppAnz = 1;
-    if (!darfVergeben()) teile.push(karte("Praxispunkte", info("Praxispunkte schreibt die Spielleitung gut (Kodex S. 152). Eingesetzt werden sie beim Steigern, unter „Jetzt lernbar“ automatisch."), ppListe() || info("Noch keine Praxispunkte.")));
-    else teile.push(karte("Praxispunkte gutschreiben",
-      info("1 PP gibt es, wenn ein Erfolgswurf gelingt und der Würfel 16-20 zeigt (Waffen, Abwehr, Zaubern: 20). 1 PP ersetzt beim Steigern 1 TE derselben Fertigkeit, bei Zaubern 1 LE derselben Gruppe (Kodex S. 152-154)."),
-      h("div", { class: "inline" },
-        h("select", { "aria-label": "Praxispunkt für", onchange: (ev) => (ppZiel = ev.target.value) }, h("option", { value: "" }, "Fertigkeit, Waffe oder Zaubergruppe …"), ziele.map(([k, t]) => h("option", { value: k }, t))),
-        h("input", { type: "number", class: "zahl", value: 1, min: 1, "aria-label": "Anzahl Praxispunkte", oninput: (ev) => (ppAnz = zahl(ev.target.value) || 1) }),
-        h("button", { type: "button", class: "haupt", onclick: () => {
-          if (!ppZiel) return;
-          const titel = ziele.find(([k]) => k === ppZiel)[1];
-          buchen(`${ppAnz} PP für ${titel}`, (s) => { s.pp[ppZiel] = (s.pp[ppZiel] || 0) + ppAnz; });
-        } }, "Gutschreiben")),
-      ppListe()));
     teile.push(karte("Letzte Buchungen", protokollListe(3),
       sp.protokoll.length > 3 ? h("button", { type: "button", onclick: () => { S.ansicht = "protokoll"; neuZeichnen(); } }, "Ganzes Protokoll") : null));
     return teile;
+  }
+  // Entwurf der Nachtragung: gehört zur Sitzung und übersteht das Neuzeichnen, bis gebucht wird
+  const nachtrag = { ep: null, gold: null, anlass: "", pp: {} };
+  function sitzungNachtragen() {
+    const box = h("section", { class: "karte sitzung-nachtragen" });
+    const ziele = gelernteListe().map((g) => [g.key, lernAnzeige(g.titel), g.waffe ? "Waffen" : "Fertigkeiten"]);
+    for (const gruppe of Object.keys(L.zauberKosten[S.klasse] || {})) if (zauberEP(gruppe) !== null) ziele.push(["Z:" + gruppe, "Zaubern: " + gruppe, "Zaubergruppen"]);
+    const zeichne = () => {
+      const pp = nachtrag.pp, summePP = summe(Object.values(pp));
+      const zeile = ([key, titel]) => {
+        const n = pp[key] || 0;
+        const setze = (wert) => { if (wert > 0) pp[key] = wert; else delete pp[key]; zeichne(); };
+        return h("div", { class: "nachtrag-zeile" + (n ? " an" : ""), "data-ziel": key },
+          h("span", { class: "nachtrag-name" }, titel), h("small", {}, `${S.spiel.pp[key] || 0} PP`),
+          h("span", { class: "nachtrag-zaehler" },
+            h("button", { type: "button", class: "mini", "aria-label": `${titel}: ein PP weniger`, disabled: !n, onclick: () => setze(n - 1) }, "−"),
+            h("b", {}, n ? `+${n}` : "0"),
+            h("button", { type: "button", class: "mini", "aria-label": `${titel}: ein PP mehr`, onclick: () => setze(n + 1) }, "+")));
+      };
+      box.replaceChildren(...[h("h3", {}, "Sitzung nachtragen"),
+        info("Nach dem Spielabend: EP, Gold und die Praxispunkte von der Strichliste in einer Buchung. 1 PP gibt es, wenn ein Erfolgswurf gelingt und der Würfel 16-20 zeigt (Waffen, Abwehr, Zaubern: 20); er ersetzt beim Steigern 1 TE derselben Fertigkeit, bei Zaubern 1 LE derselben Gruppe (Kodex S. 152-154)."),
+        h("div", { class: "raster3" },
+          feld("Erfahrungspunkte", h("input", { type: "number", class: "zahl breit", min: 0, value: nachtrag.ep ?? "", oninput: (ev) => (nachtrag.ep = zahl(ev.target.value)) })),
+          feld("Gold (GS, minus = ausgeben)", h("input", { type: "number", class: "zahl breit", value: nachtrag.gold ?? "", oninput: (ev) => (nachtrag.gold = zahl(ev.target.value)) })),
+          feld("Anlass", h("input", { type: "text", placeholder: "z. B. Sitzung 12", value: nachtrag.anlass, oninput: (ev) => (nachtrag.anlass = ev.target.value) }))),
+        ["Fertigkeiten", "Waffen", "Zaubergruppen"].map((art) => {
+          const liste = ziele.filter((z) => z[2] === art).sort((a, b) => a[1].localeCompare(b[1], "de"));
+          return liste.length ? h("div", { class: "nachtrag-gruppe" }, h("h4", {}, `Praxispunkte: ${art}`), h("div", { class: "nachtrag-liste" }, liste.map(zeile))) : null;
+        }),
+        h("div", { class: "knopfreihe" },
+          h("span", { class: "nachtrag-summe" }, summePP ? `${summePP} PP auf ${Object.keys(pp).length} vorgemerkt` : "Keine PP vorgemerkt"),
+          h("button", { type: "button", class: "haupt", onclick: () => {
+            const ep = Math.max(0, nachtrag.ep || 0), gold = nachtrag.gold || 0, eintraege = Object.entries(pp);
+            if (!ep && !gold && !eintraege.length) return;
+            const namen = Object.fromEntries(ziele.map(([k, t]) => [k, t]));
+            const text = [ep ? `${fmt(ep)} EP` : null, gold ? `${gold > 0 ? "+" : ""}${fmt(gold)} GS` : null,
+              eintraege.length ? "PP: " + eintraege.map(([k, n]) => `${namen[k] || k} ${n}`).join(", ") : null].filter(Boolean).join("; ");
+            const anlass = nachtrag.anlass.trim();
+            Object.assign(nachtrag, { ep: null, gold: null, anlass: "", pp: {} });
+            buchen(`${anlass || "Sitzung"}: ${text}`, (s) => {
+              s.ep += ep; s.es += ep; s.gold += gold;
+              for (const [k, n] of eintraege) s.pp[k] = (s.pp[k] || 0) + n;
+            });
+          } }, "Sitzung buchen")),
+        ppListe()].flat().filter(Boolean));
+    };
+    zeichne();
+    return box;
   }
   function ppListe() {
     const eintraege = Object.entries(S.spiel.pp).filter(([, n]) => n > 0);
@@ -2001,10 +2149,10 @@
           h("button", { type: "button", class: "haupt", disabled: fehlt.length > 0, onclick: () => {
             zu();
             buchen(`${g.titel} auf +${ziel}: ${te} TE` + (pp ? ` (${pp} PP)` : "") + ` – ${fmt(ep)} EP, ${fmt(gold)} GS` + (goldEP ? ` (${fmt(goldEP)} EP durch Gold)` : "") + (belohnung ? " (Belohnung)" : ""), (s) => {
-              s.werte[g.key] = ziel; if (pp) s.pp[g.key] = ppVerf - pp; s.ep -= ep; s.gold -= gold;
+              s.werte[g.key] = ziel; if (pp) s.pp[g.key] = (s.pp[g.key] || 0) - pp; s.ep -= ep; s.gold -= gold;
               for (const x of k.stufen) zahlungMerken(s, g.key, x.z, { ep: x.ep, gold: x.gold, pp: x.pp });
-            });
-          } }, "Steigern"),
+            }, { schluessel: g.key });
+          } }, korb ? "Vormerken" : "Steigern"),
           h("button", { type: "button", onclick: zu }, "Abbrechen"))];
     }, beschr ? { breit: true } : {});
   }
@@ -2040,8 +2188,8 @@
               s.neu.push(e.waffe ? { name: e.lname, waffe: true, wert: t.start } : { name: e.lname, spez: spez.trim(), le: e.le, wert: t.start });
               zahlungMerken(s, lernSchluessel(e, spez.trim()), t.start, { ep, gold, pp: 0 });
               s.ep -= ep; s.gold -= gold;
-            });
-          } }, "Lernen"),
+            }, { schluessel: lernSchluessel(e, spez.trim()) });
+          } }, korb ? "Vormerken" : "Lernen"),
           h("button", { type: "button", onclick: zu }, "Abbrechen"))];
     }, beschr ? { breit: true } : {});
   }
@@ -2138,161 +2286,14 @@
             const wie = art === "rolle" ? (gruppe === "Dweomer" ? " vom Ogamstab" : " von Spruchrolle") : "";
             buchen(`${gescheitert ? "Lernversuch gescheitert: " : "Zauber gelernt: "}${name.trim() || "unbenannt"} (${gruppe}, Stufe ${stufe})${wie}` + (pp ? ` (${pp} PP)` : "") + ` – ${fmt(ep)} EP, ${fmt(gold)} GS`, (s) => {
               if (!gescheitert) s.neu.push({ name: name.trim(), zauber: true, gruppe, stufe });
-              if (pp) s.pp["Z:" + gruppe] = ppVerf - pp;
+              if (pp) s.pp["Z:" + gruppe] = (s.pp["Z:" + gruppe] || 0) - pp;
               s.ep -= ep; s.gold -= gold;
-            });
-          } }, gescheitert ? "Versuch buchen" : "Lernen"),
+            }, { schluessel: null });
+          } }, korb ? "Vormerken" : gescheitert ? "Versuch buchen" : "Lernen"),
           h("button", { type: "button", onclick: zu }, "Abbrechen"))];
     }, { breit: true });
   }
 
-  // ---------------------------------------------------------------- Ansichten Fertigkeiten, Waffen, Zauber
-  function steigerZelle(g) {
-    const te = teFuer(g.gruppe, g.wert + 1);
-    if (te === null) return h("td", { class: "leer" }, "Maximum");
-    return h("td", { class: "naechste" }, h("strong", {}, `+${g.wert + 1}`), h("small", {}, `${te} TE · ${fmt(te * g.ep)} EP · ${fmt(te * 20)} GS`));
-  }
-  function gelernteTabelle(waffen) {
-    const r = berechne();
-    const liste = gelernteListe().filter((g) => !!g.waffe === waffen);
-    return h("div", { class: "tabelle-scroll" }, h("table", { class: "lern steigern" },
-      h("thead", {}, h("tr", {}, ["", "Wert", waffen ? "mit AnB" : "Bonus", "Gr.", "EP/TE", "PP", "nächste Stufe", ""].map((t) => h("th", {}, t)))),
-      h("tbody", {}, liste.map((g) => {
-        const pp = S.spiel.pp[g.key] || 0;
-        const vert = K.verteidigungsWaffen.includes(g.lname);
-        return h("tr", {},
-          h("th", {}, g.titel),
-          h("td", { class: "wert" }, vz(g.wert)),
-          h("td", {}, waffen ? (vert ? "Abwehr" : vz(g.wert + (r.AnB || 0))) : `${vz(bonus(wert(g.le)))} ${g.le}`),
-          h("td", {}, g.gruppe), h("td", {}, g.ep),
-          h("td", { class: "pp" }, darfVergeben() ? ppEingabe(g.key, g.titel) : h("span", {}, pp || "–"),
-            darfVergeben() && h("button", { type: "button", class: "mini", title: "1 Praxispunkt gutschreiben", onclick: () => buchen(`1 PP für ${g.titel}`, (s) => { s.pp[g.key] = pp + 1; }) }, "+1")),
-          steigerZelle(g),
-          h("td", {}, teFuer(g.gruppe, g.wert + 1) === null ? null : h("button", { type: "button", class: "haupt klein-knopf", onclick: () => steigernDialog(g) }, "Steigern")));
-      }))));
-  }
-  function lernbareTabelle(waffen) {
-    const elf = S.rasse === "Elf";
-    const hat = new Set(gelernteListe().filter((g) => !!g.waffe === waffen).map((g) => g.lname));
-    const quelle = waffen ? L.waffen.map((w) => ({ lname: w.name, gruppe: w.gruppe, le: "Gs", ep: L.waffenKosten[S.klasse], waffe: true }))
-      : L.fertigkeiten.map((f) => ({ lname: f.name, gruppe: f.gruppe, le: f.le, ep: f.kosten[S.klasse] }));
-    const liste = quelle.filter((e) => !hat.has(e.lname) || MEHRFACH.includes(e.lname));
-    return h("div", { class: "tabelle-scroll" }, h("table", { class: "lern kompakt" },
-      h("thead", {}, h("tr", {}, [waffen ? "Waffenfertigkeit" : "Fertigkeit", waffen ? "" : "Leiteig.", "Gr.", "Start", "LE", "EP", "GS", ""].map((t) => h("th", {}, t)))),
-      h("tbody", {}, liste.map((e) => {
-        const t = L.te[e.gruppe], le = t.lernTE / 3;
-        const ep = t.lernTE * e.ep + (elf ? 6 * le : 0);
-        const sperre = waffen ? (waffenErlaubt(e.lname) && waffenErlaubt(e.lname).includes("nicht nutzbar") ? waffenErlaubt(e.lname) : null)
-          : (elf && K.elfenNie.includes(e.lname) ? "Elfen nie" : null);
-        const hinweisText = waffen && !sperre ? waffenErlaubt(e.lname) : null;
-        return h("tr", { class: sperre ? "gesperrt" : "" },
-          h("th", {}, e.lname, sperre || hinweisText ? h("small", {}, ` (${sperre || hinweisText})`) : null, waffen ? waffenInhalt(e.lname) : null),
-          h("td", {}, waffen ? "" : e.le), h("td", {}, e.gruppe), h("td", {}, "+" + t.start), h("td", {}, le), h("td", {}, fmt(ep)), h("td", {}, fmt(le * 200)),
-          h("td", {}, sperre ? null : h("button", { type: "button", class: "klein-knopf", onclick: () => lernDialog(e) }, "Lernen")));
-      }))));
-  }
-  // Schalter über Fertigkeiten, Waffen und Zauber: nur jetzt Bezahlbares (Klick bucht) oder alles mit Kosten
-  function nurLernbar() { return S.lernFilter === "lernbar"; }
-  function lernFilterSchalter() {
-    const knopf = (wert, text) => h("button", { type: "button", class: "klein-knopf" + ((S.lernFilter || "alle") === wert ? " haupt" : ""), "aria-pressed": String((S.lernFilter || "alle") === wert),
-      onclick: () => { S.lernFilter = wert; neuZeichnen(); } }, text);
-    return h("div", { class: "lern-filter knopfreihe nicht-drucken", role: "group", "aria-label": "Anzeige" },
-      knopf("lernbar", "Jetzt lernbar"), knopf("alle", "Alle mit Kosten"));
-  }
-  const lernKachel = (titel, unter, onclick) => h("button", { type: "button", class: "option lernbar", onclick }, h("span", {}, titel), h("small", {}, unter));
-  function lernbarHinweis() {
-    return info("Nur, was mit den verfügbaren EP und GS jetzt lernbar ist, auch mit Gold statt EP (beim Steigern und bei Zaubern bis zur Hälfte der EP, 10 GS je EP). Ein Klick fragt nach und bucht, Praxispunkte werden zuerst verrechnet. Belohnungen und Spruchrollen: unter „Alle mit Kosten“.");
-  }
-  function volleLerntabelle() {
-    return h("details", { class: "volle-lerntabelle" }, h("summary", {}, "Vollständige Lerntabelle (alle Kosten, zum Nachschlagen und Drucken)"), lerntabelle(klasse()));
-  }
-  function ansichtFert(waffen) {
-    if (nurLernbar()) {
-      const d = lernlisteDaten();
-      const steigern = d.steigern.filter(({ g }) => !!g.waffe === waffen);
-      const neu = waffen ? d.waffen : d.fert;
-      return [
-        kontoKacheln(), lernFilterSchalter(), lernbarHinweis(),
-        karte(waffen ? "Gelernte Waffenfertigkeiten steigern" : "Gelernte Fertigkeiten steigern", steigern.length
-          ? h("div", { class: "lernliste" }, steigern.map(({ g, stufen }) => h("div", { class: "lernzeile" },
-            h("strong", {}, `${g.titel} ${vz(g.wert)}`),
-            h("div", { class: "optionen" }, stufen.map((k) => k.goldEP ? lernKachel(`+${k.ziel} mit Gold`, mitGoldText(k, k.goldEP), () => steigernDialog(g, { ziel: k.ziel, goldEP: k.goldEP }))
-              : lernKachel(`+${k.ziel}`, kostenText(k) + (k.pp ? `, ${k.pp} PP` : ""), () => lernlisteSteigern(g, k)))))))
-          : info(waffen ? "Für keine gelernte Waffenfertigkeit reichen EP und Gold für die nächste Stufe." : "Für keine gelernte Fertigkeit reichen EP und Gold für die nächste Stufe.")),
-        karte(waffen ? "Neue Waffenfertigkeit lernen" : "Neue Fertigkeit lernen", neu.length
-          ? h("div", { class: "optionen" }, neu.map((x) => waffen ? lernKachel(`${x.e.lname} +${x.start}`, kostenText(x), () => lernlisteNeu(x))
-            : lernKachel(`${lernAnzeige(x.e.lname)} +${x.start}`, `${x.e.le} · ${kostenText(x)}`, () => lernlisteNeu(x))))
-          : info(waffen ? "Für keine neue Waffenfertigkeit reichen EP und Gold." : "Für keine neue Fertigkeit reichen EP und Gold.")),
-        waffen ? null : volleLerntabelle(),
-      ];
-    }
-    return [
-      kontoKacheln(), lernFilterSchalter(),
-      karte(waffen ? "Gelernte Waffenfertigkeiten" : "Gelernte Fertigkeiten",
-        info(`„Steigern“ bucht die nächste Stufe. Praxispunkte und Gold statt EP werden im Fenster verrechnet.${darfVergeben() ? " „+1“ schreibt einen Praxispunkt gut." : ""}`),
-        gelernteTabelle(waffen)),
-      karte(waffen ? "Neue Waffenfertigkeit lernen" : "Neue Fertigkeit lernen", lernbareTabelle(waffen)),
-      waffen ? null : volleLerntabelle(),
-    ];
-  }
-  function ansichtZauber() {
-    const zk = L.zauberKosten[S.klasse] || {};
-    const elf = elfZuschlag();
-    if (nurLernbar()) {
-      const d = lernlisteDaten();
-      const gruppen = [...new Set(d.zauber.map((k) => k.gruppe))];
-      return [kontoKacheln(), lernFilterSchalter(), lernbarHinweis(),
-        karte("Zauber lernen", gruppen.length ? gruppen.map((g) => h("div", { class: "waffenstufe" }, h("h4", {}, g),
-          h("div", { class: "optionen" }, d.zauber.filter((k) => k.gruppe === g).map((k) => k.goldEP ? lernKachel(`${k.z.name} (mit Gold)`, `Stufe ${k.z.stufe} · ${mitGoldText(k, k.goldEP)}`, () => zauberDialog(k.gruppe, k.z.name, { goldEP: k.goldEP }))
-            : lernKachel(k.z.name, `Stufe ${k.z.stufe} · ${kostenText(k)}${k.pp ? `, ${k.pp} PP` : ""}`, () => lernlisteZauber(k))))))
-          : info("Für keinen weiteren Zauber reichen EP und Gold."))];
-    }
-    return [
-      kontoKacheln(), lernFilterSchalter(),
-      karte("Bekannte Zauber",
-        h("ul", { class: "spalten" }, bekannteZauber().map((z) => h("li", {}, h("button", { type: "button", class: "zauber-name", title: "Werte und Beschreibung", onclick: () => zauberDetailFenster(z.name, z.gruppe, null) }, z.name), h("small", {}, ` ${[z.gruppe, z.stufe ? "Stufe " + z.stufe : "", z.quelle].filter(Boolean).join(", ")}`)))),
-        h("div", { class: "knopfreihe" }, h("button", { type: "button", class: "haupt", onclick: () => zauberDialog() }, "Zauber lernen"))),
-      zauberListeKarte(),
-      karte("Zaubergruppen: Kosten und Praxispunkte",
-        info(`EP je LE nach Gruppe, dazu 100 GS je LE.${S.klasse === "Ma" && S.magierSpezial ? ` Spezialgebiet ${S.magierSpezial}: 30 EP je LE.` : ""}${elf ? " Elfen zahlen 6 EP mehr je LE." : ""}`),
-        h("div", { class: "tabelle-scroll" }, h("table", { class: "lern kompakt" },
-          h("thead", {}, h("tr", {}, h("th", {}, "Gruppe"), h("th", {}, "EP/LE"), h("th", {}, "PP"), STUFEN_LE.map((le, i) => h("th", {}, `St. ${i + 1}`, h("br"), h("small", {}, `${le} LE`))), h("th", {}, ""))),
-          h("tbody", {}, Object.keys(zk).map((g) => {
-            const e = zauberEP(g) + elf;
-            const pp = S.spiel.pp["Z:" + g] || 0;
-            return h("tr", {}, h("th", {}, g), h("td", {}, e),
-              h("td", { class: "pp" }, darfVergeben() ? ppEingabe("Z:" + g, "Zaubern: " + g) : h("span", {}, pp || "–"), darfVergeben() && h("button", { type: "button", class: "mini", title: "1 Praxispunkt gutschreiben", onclick: () => buchen(`1 PP für Zaubern: ${g}`, (s) => { s.pp["Z:" + g] = pp + 1; }) }, "+1")),
-              STUFEN_LE.map((le) => h("td", {}, fmt(le * e))),
-              h("td", {}, h("button", { type: "button", class: "klein-knopf", onclick: () => zauberDialog(g) }, "Lernen")));
-          }))))),
-    ];
-  }
-  function zauberListeKarte() {
-    const gruppen = Object.keys(L.zauberKosten[S.klasse] || {}).filter((g) => ZAUBER.some((z) => z.gruppe === g));
-    if (!gruppen.length) return null;
-    if (!gruppen.includes(S.zauberFilter)) S.zauberFilter = gruppen[0];
-    const elf = S.rasse === "Elf";
-    const liste = ZAUBER.filter((z) => z.gruppe === S.zauberFilter && (!S.zauberSuche || z.name.toLowerCase().includes(S.zauberSuche.toLowerCase())))
-      .sort((a, b) => a.stufe - b.stufe || a.name.localeCompare(b.name, "de"));
-    const e = zauberEP(S.zauberFilter) + elfZuschlag();
-    return karte("Zauberliste (Arkanum, Spruchliste S. 206-207)",
-      h("div", { class: "inline filter" },
-        h("select", { "aria-label": "Zaubergruppe", onchange: (ev) => { S.zauberFilter = ev.target.value; neuZeichnen(); } }, gruppen.map((g) => h("option", { value: g, selected: g === S.zauberFilter }, `${g} (${ZAUBER.filter((z) => z.gruppe === g).length})`))),
-        h("input", { type: "search", placeholder: "Zauber suchen", value: S.zauberSuche || "", oninput: (ev) => { S.zauberSuche = ev.target.value; const pos = ev.target.selectionStart; neuZeichnen(); const f = document.querySelector(".filter input"); if (f) { f.focus(); f.setSelectionRange(pos, pos); } } })),
-      h("div", { class: "tabelle-scroll" }, h("table", { class: "lern kompakt zauberliste" },
-        h("thead", {}, h("tr", {}, ["Zauber", "Stufe", "LE", "EP", "GS", "Art", "Ursprung", ""].map((t) => h("th", {}, t)))),
-        h("tbody", {}, liste.map((z) => {
-          const le = STUFEN_LE[z.stufe - 1];
-          const bekannt = kenntZauber(z.name, z.gruppe);
-          const verboten = elf && z.urspr === "schwarzmagisch";
-          return h("tr", { class: bekannt ? "bekannt" : verboten ? "gesperrt" : "" },
-            h("th", {}, h("button", { type: "button", class: "zauber-name", title: "Werte und Beschreibung", onclick: () => zauberDetailFenster(z.name, z.gruppe, bekannt || verboten ? null : { text: "Lernen …", aktion: () => zauberDialog(z.gruppe, z.name) }) }, z.name), bekannt ? h("small", {}, " (bekannt)") : null),
-            h("td", {}, z.stufe), h("td", {}, le), h("td", {}, fmt(le * e)), h("td", {}, fmt(le * 100)),
-            h("td", {}, z.art || ""), h("td", { class: z.urspr === "schwarzmagisch" ? "schwarz" : "" }, z.urspr || ""),
-            h("td", {}, bekannt || verboten ? null : h("button", { type: "button", class: "klein-knopf", onclick: () => zauberDialog(z.gruppe, z.name) }, "Lernen")));
-        })))),
-      liste.length ? null : info("Kein Zauber gefunden."));
-  }
   function protokollListe(max) {
     const eintraege = S.spiel.protokoll.slice(0, max || Infinity);
     if (!eintraege.length) return info("Noch keine Buchungen.");
@@ -2303,57 +2304,6 @@
   }
   function ansichtProtokoll() {
     return [kontoKacheln(), karte("Alle Buchungen", info("Die jeweils letzte Buchung lässt sich rückgängig machen, auch mehrmals hintereinander."), protokollListe())];
-  }
-  // Lernliste: nur, was mit den vorhandenen EP und dem Gold jetzt lernbar ist. Ein Klick fragt nach
-  // („Willst du wirklich …?“) und bucht. Praxispunkte werden zuerst verrechnet; Gold statt EP,
-  // Belohnungen und Spruchrollen gehen über die ausführlichen Fenster in den anderen Reitern.
-  function lernlisteDaten() {
-    const sp = S.spiel, elf = S.rasse === "Elf";
-    const leistbar = (k) => k.ep <= sp.ep && k.gold <= sp.gold;
-    const steigern = gelernteListe().map((g) => {
-      const ppVerf = sp.pp[g.key] || 0, stufen = [];
-      let te = 0;
-      for (let i = 1; i <= 6; i++) {
-        const t = teFuer(g.gruppe, g.wert + i);
-        if (t === null) break;
-        te += t;
-        const pp = Math.min(ppVerf, te), rest = te - pp;
-        const k = { ziel: g.wert + i, te, pp, ep: rest * g.ep, gold: rest * 20 };
-        if (!leistbar(k)) {
-          // nur mit Gold statt EP bezahlbar: über das Steigerungsfenster mit Ziel und eingetragenem Gold
-          const gEP = goldStattEP(k);
-          if (!gEP) break;   // jede weitere Stufe kostet mehr
-          stufen.push(Object.assign({}, k, { goldEP: gEP }));
-          continue;
-        }
-        stufen.push(k);
-      }
-      return { g, stufen };
-    }).filter((x) => x.stufen.length);
-    const neu = (waffen) => {
-      const hat = new Set(gelernteListe().filter((g) => !!g.waffe === waffen).map((g) => g.lname));
-      const quelle = waffen ? L.waffen.map((w) => ({ lname: w.name, gruppe: w.gruppe, le: "Gs", ep: L.waffenKosten[S.klasse], waffe: true }))
-        : L.fertigkeiten.map((f) => ({ lname: f.name, gruppe: f.gruppe, le: f.le, ep: f.kosten[S.klasse] }));
-      return quelle.filter((e) => (!hat.has(e.lname) || MEHRFACH.includes(e.lname))
-        && !(waffen ? (waffenErlaubt(e.lname) || "").includes("nicht nutzbar") || (waffenErlaubt(e.lname) || "").includes("nur für Zauberer") : elf && K.elfenNie.includes(e.lname)))
-        .map((e) => { const t = L.te[e.gruppe], le = t.lernTE / 3; return { e, start: t.start, le, ep: t.lernTE * e.ep + elfZuschlag() * le, gold: le * 200 }; })
-        .filter(leistbar);
-    };
-    const zauber = [];
-    for (const gruppe of Object.keys(L.zauberKosten[S.klasse] || {})) {
-      const basis = zauberEP(gruppe);
-      if (basis === null) continue;
-      const ppVerf = sp.pp["Z:" + gruppe] || 0;
-      for (const z of ZAUBER.filter((x) => x.gruppe === gruppe)) {
-        if (kenntZauber(z.name, gruppe) || (elf && z.urspr === "schwarzmagisch")) continue;
-        const le = STUFEN_LE[z.stufe - 1], pp = Math.min(ppVerf, le), rest = le - pp;
-        const k = { z, gruppe, le, pp, ep: rest * (basis + elfZuschlag()), gold: rest * 100 };
-        const gEP = goldStattEP(k);
-        if (gEP !== null) zauber.push(gEP ? Object.assign(k, { goldEP: gEP }) : k);
-      }
-    }
-    zauber.sort((a, b) => a.gruppe.localeCompare(b.gruppe, "de") || a.z.stufe - b.z.stufe || a.z.name.localeCompare(b.z.name, "de"));
-    return { steigern, fert: neu(false), waffen: neu(true), zauber };
   }
   const lernAnzeige = (n) => String(n).replace(/:Sprache$/, " (Sprache)");
   // Gold statt EP (Kodex S. 154): beim Steigern und bei Zaubern bis zur Hälfte der EP, je EP 10 GS; nicht beim
@@ -2378,7 +2328,7 @@
           ppRest -= pp;
           zahlungMerken(s, g.key, z, { ep: rest * g.ep, gold: rest * 20, pp });
         }
-      });
+      }, { schluessel: g.key });
     }, null, g);
   }
   function lernlisteNeu(x) {
@@ -2387,7 +2337,7 @@
       s.neu.push(e.waffe ? { name: e.lname, waffe: true, wert: x.start } : { name: e.lname, spez, le: e.le, wert: x.start });
       s.ep -= x.ep; s.gold -= x.gold;
       zahlungMerken(s, lernSchluessel(e, spez), x.start, { ep: x.ep, gold: x.gold, pp: 0 });
-    });
+    }, { schluessel: lernSchluessel(e, spez) });
     if (!MEHRFACH.includes(e.lname)) return lernenBestaetigen(lernAnzeige(e.lname), `+${x.start}`, kostenText(x), () => buche(""), e.waffe ? waffenTabelle(e.lname) : null, e);
     // Sprachen, Landeskunde, Überleben: Angabe im selben Fenster
     let spez = "";
@@ -2399,25 +2349,18 @@
         feld(art, h("input", { type: "text", value: spez, oninput: (ev) => { spez = ev.target.value; }, onchange: () => neuZ() })),
         schonDa ? h("p", { class: "fehlt" }, "Diese Angabe ist schon gelernt.") : null,
         h("div", { class: "knopfreihe" },
-          h("button", { type: "button", class: "haupt", onclick: () => { if (!spez.trim() || schonDa) return neuZ(); zu(); buche(spez.trim()); } }, "Ja, lernen"),
+          h("button", { type: "button", class: "haupt", onclick: () => { if (!spez.trim() || schonDa) return neuZ(); zu(); buche(spez.trim()); } }, korb ? "Vormerken" : "Ja, lernen"),
           h("button", { type: "button", onclick: zu }, "Nein"))];
     }, beschr ? { breit: true } : {});
   }
-  function lernlisteZauber(k) {
-    lernenBestaetigen(`den Zauber ${k.z.name} (${k.gruppe})`, String(k.z.stufe), kostenText(k) + (k.pp ? ` (davon ${k.pp} LE mit Praxispunkten)` : ""), () => {
-      buchen(`Zauber gelernt: ${k.z.name} (${k.gruppe}, Stufe ${k.z.stufe})` + (k.pp ? ` (${k.pp} PP)` : "") + ` – ${fmt(k.ep)} EP, ${fmt(k.gold)} GS`, (s) => {
-        s.neu.push({ name: k.z.name, zauber: true, gruppe: k.gruppe, stufe: k.z.stufe });
-        if (k.pp) s.pp["Z:" + k.gruppe] = (s.pp["Z:" + k.gruppe] || 0) - k.pp;
-        s.ep -= k.ep; s.gold -= k.gold;
-      });
-    });
-  }
-  // ---------------------------------------------------------------- Lernbaum
-  // Die Lerntabelle des Abenteurertyps als Baum: Äste nach Bereich, Lernkosten oder Leiteigenschaft,
-  // je Fertigkeit ein Zweig mit allen Stufen vom Startwert bis zum Höchstwert. Midgard kennt keine
-  // Voraussetzungsketten zwischen Fertigkeiten; der Baum zeigt also die Steigerungswege, die die
-  // Lerntabelle vorgibt, und was davon mit den vorhandenen EP und dem Gold jetzt erreichbar ist.
-  // Gebucht wird über dieselben Rückfragen und Fenster wie in der Lernliste.
+  // ---------------------------------------------------------------- Lernstern
+  // Die Lerntabelle des Abenteurertyps als Stern: je Fertigkeit, Waffe und Zaubergruppe eine Perlenkette
+  // vom Startwert bis zum Höchstwert, nach Bereichen in farbige Tortenstücke geordnet. Der Abstand zur
+  // Mitte zeigt die Lernkosten (EP je TE), zwischen den Perlen steht, was die nächste Stufe kostet.
+  // Midgard kennt keine Voraussetzungsketten zwischen Fertigkeiten; jeder kann alles lernen, nur zu
+  // verschiedenen Preisen. Drei Zoomstufen: Bereiche, Fertigkeiten, Lernkosten. Gelernt wird über das
+  // Lernfenster im Stern, das dieselben Rückfragen und Fenster wie früher die Lernlisten öffnet.
+  // Sprachen, Landeskunde und Überleben: je gelernter Angabe eine eigene Kette, dazu eine für eine neue Angabe.
   // Bereiche nach den Fertigkeitslisten der Erschaffung (Kodex); wo eine Fertigkeit dort fehlt oder in
   // mehreren Listen steht, ist sie dem naheliegendsten Bereich zugeordnet (nur Anzeige, keine Regel).
   const BAUM_BEREICHE = {
@@ -2430,19 +2373,24 @@
     Unterwelt: ["Fallen entdecken", "Fallenmechanik", "Gassenwissen", "Meucheln", "Schleichen", "Schlösser öffnen", "Stehlen", "Tarnen"],
     Wissen: ["Alchemie", "Astrologie", "Gerätekunde", "Heilkunde", "Landeskunde", "Lesen von Ogamstäben", "Lesen von Zauberschrift", "Orakelkunst", "Thaumagraphie", "Thaumalogie", "Wahrsagen", "Zauberkunde"],
   };
-  const BAUM_KOSTEN = { 10: "günstig", 20: "normal", 30: "teuer", 40: "sehr teuer" };
-  const BAUM_GRUPPIERUNG = [["bereich", "nach Bereich"], ["kosten", "nach Lernkosten"], ["leit", "nach Leiteigenschaft"]];
-  // Ansicht des Baums: gehört zur Sitzung, nicht zum Charakter (auch Beobachter können umschalten)
-  // modus „lernbar“: nur Zweige mit bezahlbaren Stufen, je Zweig der aktuelle Wert und die bezahlbaren Knoten;
-  // „alles“: die ganze Lerntabelle zum Planen (und für Korrekturen der Spielleitung)
-  const baumAnsicht = { gruppierung: "bereich", modus: "lernbar", korrektur: false };
-  // Lernbäume außerhalb der Wurzel (Reiter im Foundry-Bogen) zeichnen sich nach jeder Buchung sofort mit neu
+  // Reihenfolge im Uhrzeigersinn ab oben; die Farben (CSS-Klassen lsf-0 …) kommen aus dem Farbschema
+  const STERN_BEREICHE = ["Kampf", "Waffen", "Körper", "Freiland", "Alltag", "Wissen", "Zauber", "Sozial", "Halbwelt", "Unterwelt", "Weitere"];
+  // Ansicht des Sterns: gehört zur Sitzung, nicht zum Charakter. Ausschnitt als Anteil der Sterngröße,
+  // damit er auch dann passt, wenn eine neue Kette (weitere Sprache) den Stern wachsen lässt.
+  const sternAnsicht = { fx: 0, fy: 0, fw: 1, wahl: null, nav: null };
+  // Lernsterne außerhalb der Wurzel (Reiter im Foundry-Bogen) zeichnen sich nach jeder Buchung sofort mit neu
   const baumBeobachter = new Set();
   function baumBereich(lname) {
     for (const [b, liste] of Object.entries(BAUM_BEREICHE)) if (liste.includes(lname)) return b;
     return "Weitere";
   }
-  // Zweige aller Fertigkeiten und Waffen: gelernte mit ihren Steigerungen, offene mit dem Lernknoten
+  // Kosten einer einzelnen Stufe für das Lernfenster und die Beschriftung zwischen den Perlen
+  const stufenKosten = (einheit, menge, pp, epJe, goldJe) => {
+    const rest = menge - pp;
+    return { aufwand: pp ? (rest ? `${pp} PP + ${rest} ${einheit}` : `${pp} PP`) : `${fmt(menge)} ${einheit}`,
+      kurz: pp ? (rest ? `${fmt(rest)} ${einheit}` : `${pp} PP`) : `${fmt(menge)} ${einheit}`, ep: rest * epJe, gold: rest * goldJe, pp, menge };
+  };
+  // Ketten aller Fertigkeiten und Waffen: gelernte mit ihren Steigerungen, offene mit dem Lernknoten
   function baumZweige() {
     const sp = S.spiel, elf = S.rasse === "Elf";
     const leistbar = (k) => k.ep <= sp.ep && k.gold <= sp.gold;
@@ -2450,18 +2398,24 @@
     const zweige = [];
     const gelernt = gelernteListe();
     for (const g of gelernt) {
-      const t = L.te[g.gruppe], max = t.start + t.stufen.length;
+      const t = L.te[g.gruppe], max = t.start + t.stufen.length, lernLE = t.lernTE / 3;
       const knoten = [];
       // Korrektur: auf eine niedrigere, im Spiel bezahlte Stufe zurücksetzen (nicht unter den Wert aus der Erschaffung)
       const zurueck = (w) => (w < g.wert && w >= g.basis ? { aktion: () => baumZuruecknehmen(g, w), titel: `Spielleitung: auf ${vz(w)} zurücksetzen, ${erstattungText(erstattung(g, w))} zurück` } : null);
-      for (let w = Math.min(t.start, g.wert); w <= g.wert; w++) knoten.push({ wert: w, art: "gelernt", titel: `${vz(w)} gelernt`, korrektur: zurueck(w) });
+      for (let w = Math.min(t.start, g.wert); w <= g.wert; w++) {
+        const teW = teFuer(g.gruppe, w);
+        knoten.push(Object.assign({ wert: w, art: "gelernt", titel: `${vz(w)} gelernt`, zusatz: "", korrektur: zurueck(w) },
+          teW === null ? Object.assign(stufenKosten("LE", lernLE, 0, 3 * g.ep, 200), { ep: t.lernTE * g.ep }) : stufenKosten("TE", teW, 0, g.ep, 20)));
+      }
       const ppVerf = sp.pp[g.key] || 0;
-      let te = 0, erreichbar = true, erreichbarAnzahl = 0, goldKette = true;
+      let te = 0, erreichbar = true, erreichbarAnzahl = 0, goldKette = true, ppVorher = 0;
       for (let ziel = g.wert + 1; ziel <= max; ziel++) {
         const tStufe = teFuer(g.gruppe, ziel);
         if (tStufe === null) break;
         te += tStufe;
         const pp = Math.min(ppVerf, te), rest = te - pp;
+        const stufe = stufenKosten("TE", tStufe, pp - ppVorher, g.ep, 20);
+        ppVorher = pp;
         const k = { ziel, te, pp, ep: rest * g.ep, gold: rest * 20 };
         erreichbar = erreichbar && leistbar(k);
         const erste = ziel === g.wert + 1;
@@ -2470,18 +2424,23 @@
         const gEP = !erreichbar && goldKette ? goldStattEP(k) : null;
         if (gEP) {
           erreichbarAnzahl++;
-          knoten.push({ wert: ziel, art: "gold", titel: `${vz(ziel)}: ${tStufe} TE für diese Stufe; ${erste ? "" : "bis hierhin zusammen "}mit Gold statt EP ${mitGoldText(k, gEP)}`, aktion: () => steigernDialog(g, { ziel, goldEP: gEP }) });
+          knoten.push(Object.assign({ wert: ziel, art: "gold", titel: `${vz(ziel)}: ${tStufe} TE für diese Stufe; ${erste ? "" : "bis hierhin zusammen "}mit Gold statt EP ${mitGoldText(k, gEP)}`,
+            zusatz: `${erste ? "Nur" : "Bis hierhin zusammen nur"} mit Gold statt EP bezahlbar: ${mitGoldText(k, gEP)}.`, aktion: () => steigernDialog(g, { ziel, goldEP: gEP }) }, stufe));
           continue;
         }
         if (!erreichbar) goldKette = false;
         const titel = `${vz(ziel)}: ${tStufe} TE für diese Stufe; ${erste ? "" : "bis hierhin zusammen "}${kosten(k)}`
-          + (erreichbar ? "" : erste ? " (EP und Gold reichen auch mit Gold statt EP nicht)" : " (noch nicht bezahlbar)");
+          + (erreichbar ? "" : erste ? " (auch mit Gold statt EP nicht bezahlbar)" : " (noch nicht bezahlbar)");
         if (erreichbar) erreichbarAnzahl++;
-        knoten.push({ wert: ziel, art: erreichbar ? "lernbar" : "teuer", titel,
-          aktion: erreichbar ? () => lernlisteSteigern(g, k) : erste ? () => steigernDialog(g) : null });
+        // Text im Lernfenster: ohne die Kosten dieser Stufe, die stehen dort schon in den Kacheln
+        const zusatz = erste ? (erreichbar ? "" : "Auch mit Gold statt EP nicht bezahlbar.")
+          : `Bis hierhin zusammen ${kosten(k)}${erreichbar ? "." : "; noch nicht bezahlbar."}`;
+        knoten.push(Object.assign({ wert: ziel, art: erreichbar ? "lernbar" : "teuer", titel, zusatz, frei: erreichbar && !rest,
+          aktion: erreichbar ? () => lernlisteSteigern(g, k) : erste ? () => steigernDialog(g) : null }, stufe));
       }
       zweige.push({ id: g.key, titel: lernAnzeige(g.titel), lname: g.lname, waffe: !!g.waffe, le: g.waffe ? null : g.le, gruppe: g.gruppe, ep: g.ep,
-        wert: g.wert, gelernt: true, erreichbar: erreichbarAnzahl, knoten, vergessen: g.imSpiel ? () => baumVergessen(g) : null });
+        wert: g.wert, gelernt: true, erreichbar: erreichbarAnzahl, knoten, ppV: ppVerf, ppTot: ppVerf - ppVorher, vergessen: g.imSpiel ? () => baumVergessen(g) : null,
+        dialog: teFuer(g.gruppe, g.wert + 1) === null ? null : () => steigernDialog(g) });
     }
     const hat = new Set(gelernt.map((g) => (g.waffe ? "W:" : "F:") + g.lname));
     const offen = L.fertigkeiten.map((f) => ({ lname: f.name, gruppe: f.gruppe, le: f.le, ep: f.kosten[S.klasse] }))
@@ -2494,20 +2453,22 @@
       const grund = e.waffe ? waffenErlaubt(e.lname) : elf && K.elfenNie.includes(e.lname) ? "für Elfen nie lernbar" : null;
       const gesperrt = !!grund && (!e.waffe || /nicht nutzbar|nur für Zauberer/.test(grund));
       const ok = !gesperrt && leistbar(x);
-      const knoten = [{ wert: t.start, art: gesperrt ? "gesperrt" : ok ? "lernbar" : "teuer", neu: true,
-        titel: gesperrt ? grund : `Neu lernen auf ${vz(t.start)}: ${kosten(x)}` + (ok ? "" : " (EP oder Gold reichen nicht)"),
+      const knoten = [Object.assign({ wert: t.start, art: gesperrt ? "gesperrt" : ok ? "lernbar" : "teuer", neu: true,
+        titel: gesperrt ? grund : `Neu lernen auf ${vz(t.start)}: ${kosten(x)}` + (ok ? "" : " (EP oder Gold reichen nicht)") + (grund && !gesperrt ? ` (${grund})` : ""),
+        zusatz: gesperrt ? grund : [ok ? "" : "EP oder Gold reichen nicht.", grund ? `Hinweis: ${grund}.` : ""].filter(Boolean).join(" "),
         aktion: gesperrt ? null : ok ? () => lernlisteNeu(x) : () => lernDialog(e),
         // Spielleitung darf über Sperren hinweg lernen lassen, aber nur bezahlt (ausführliches Fenster mit Kosten)
-        korrektur: gesperrt ? { aktion: () => lernDialog(e), titel: `Spielleitung: trotz Sperre lernen (${grund}); kostet ${kostenText(x)}` } : null }];
-      t.stufen.forEach((te, i) => knoten.push({ wert: t.start + i + 1, art: gesperrt ? "gesperrt" : "spaeter",
-        titel: `${vz(t.start + i + 1)}: ${te} TE (${fmt(te * e.ep)} EP, ${fmt(te * 20)} GS), erst nach dem Lernen` }));
+        korrektur: gesperrt ? { aktion: () => lernDialog(e), titel: `Spielleitung: trotz Sperre lernen (${grund}); kostet ${kostenText(x)}` } : null },
+      stufenKosten("LE", le, 0, 0, 200), { ep: x.ep })];
+      t.stufen.forEach((te, i) => knoten.push(Object.assign({ wert: t.start + i + 1, art: gesperrt ? "gesperrt" : "spaeter",
+        titel: `${vz(t.start + i + 1)}: ${te} TE (${fmt(te * e.ep)} EP, ${fmt(te * 20)} GS), erst nach dem Lernen`, zusatz: "Erst steigerbar, wenn die Fertigkeit gelernt ist." }, stufenKosten("TE", te, 0, e.ep, 20))));
       zweige.push({ id: (e.waffe ? "W:" : "F:") + e.lname + (mehrfach ? "|neu" : ""), titel: lernAnzeige(e.lname) + (mehrfach && hat.has("F:" + e.lname) ? " (weitere Angabe)" : ""),
         lname: e.lname, waffe: !!e.waffe, le: e.waffe ? null : e.le, gruppe: e.gruppe, ep: e.ep, wert: null, gelernt: false,
-        erreichbar: ok ? 1 : 0, gesperrt, grund, knoten });
+        erreichbar: ok ? 1 : 0, gesperrt, grund, knoten, ppV: 0, ppTot: 0, dialog: gesperrt ? null : () => lernDialog(e) });
     }
     return zweige;
   }
-  // Zauber: je Zaubergruppe ein Zweig, je Spruchstufe ein Knoten (bekannt, lernbar, zu teuer)
+  // Zauber: je Zaubergruppe eine Kette, je Spruchstufe eine Perle (bekannt, lernbar, zu teuer)
   function baumZauber() {
     const sp = S.spiel, elf = S.rasse === "Elf";
     const zweige = [];
@@ -2529,32 +2490,24 @@
         bekanntGesamt += bekannt;
         if (ok || gEP) erreichbar += frei;
         const art = ok ? "lernbar" : gEP ? "gold" : !frei ? (bekannt ? "gelernt" : "gesperrt") : bekannt ? "teilweise" : "teuer";
-        return { wert: st, art, zahl: `${bekannt}/${hier.length}`,
+        return Object.assign({ wert: st, art, zahl: `${bekannt}/${hier.length}`, frei: ok && !rest,
           titel: `Spruchstufe ${st}: ${bekannt} von ${hier.length} bekannt; je Zauber ${gEP ? `mit Gold statt EP ${mitGoldText(k, gEP)}` : kostenText(k)}${pp ? ` (davon ${pp} LE mit Praxispunkten)` : ""}` + (frei && !ok && !gEP ? " (EP oder Gold reichen nicht)" : ""),
-          aktion: frei ? () => zauberDialog(gruppe, hier.find((z) => !kenntZauber(z.name, gruppe))?.name, { goldEP: gEP || 0 }) : null };
+          aktion: frei ? () => zauberDialog(gruppe, hier.find((z) => !kenntZauber(z.name, gruppe))?.name, { goldEP: gEP || 0 }) : null },
+        stufenKosten("LE", le, pp, basis + elfZuschlag(), 100));
       });
-      zweige.push({ id: "Z:" + gruppe, titel: gruppe, zauber: true, ep: basis + elfZuschlag(), gelernt: bekanntGesamt > 0, erreichbar, knoten });
+      zweige.push({ id: "Z:" + gruppe, titel: gruppe, zauber: true, ep: basis + elfZuschlag(), gelernt: bekanntGesamt > 0, erreichbar, knoten, ppV: ppVerf, ppTot: 0,
+        dialog: () => zauberDialog(gruppe) });
     }
     return zweige;
   }
-  function baumAeste() {
-    const zweige = baumZweige(), fert = zweige.filter((z) => !z.waffe), waffen = zweige.filter((z) => z.waffe);
-    const sortiert = (liste) => liste.slice().sort((a, b) => (b.gelernt - a.gelernt) || (a.ep - b.ep) || a.titel.localeCompare(b.titel, "de"));
-    let aeste;
-    if (baumAnsicht.gruppierung === "kosten") {
-      aeste = Object.keys(BAUM_KOSTEN).map((ep) => ({ id: "k" + ep, titel: `${ep} EP je TE`, unter: BAUM_KOSTEN[ep], zweige: fert.filter((z) => String(z.ep) === ep) }));
-      const rest = fert.filter((z) => !BAUM_KOSTEN[z.ep]);
-      if (rest.length) aeste.push({ id: "krest", titel: "Weitere Kosten", zweige: rest });
-    } else if (baumAnsicht.gruppierung === "leit") {
-      const leit = [...new Set(fert.map((z) => z.le))].sort((a, b) => ["St", "Gs", "Gw", "Ko", "In", "Zt", "pA", "Wk"].indexOf(a) - ["St", "Gs", "Gw", "Ko", "In", "Zt", "pA", "Wk"].indexOf(b));
-      aeste = leit.map((e) => ({ id: "l" + e, titel: K.eigenschaftNamen[e] || e, unter: wert(e) === null || wert(e) === undefined ? e : `${e} ${wert(e)}`, zweige: fert.filter((z) => z.le === e) }));
-    } else {
-      aeste = Object.keys(BAUM_BEREICHE).concat("Weitere").map((b) => ({ id: "b" + b, titel: b, zweige: fert.filter((z) => baumBereich(z.lname) === b) }));
-    }
-    aeste.push({ id: "waffen", titel: "Waffen", unter: `${L.waffenKosten[S.klasse]} EP je TE`, zweige: waffen });
-    const zauber = baumZauber();
-    if (zauber.length) aeste.push({ id: "zauber", titel: "Zauber", unter: "je Spruchstufe", zweige: zauber });
-    return aeste.map((a) => Object.assign(a, { zweige: sortiert(a.zweige) })).filter((a) => a.zweige.length);
+  // Alle Ketten des Sterns mit Bereich und Ring (Abstand zur Mitte nach den Kosten je TE bzw. LE).
+  // Gesperrte Fertigkeiten sieht nur die Spielleitung (sie darf bezahlt trotzdem lernen lassen).
+  function sternKetten() {
+    const sl = darfVergeben();
+    return baumZweige().concat(baumZauber()).filter((z) => !z.gesperrt || sl).map((z) => Object.assign(z, {
+      bereich: z.zauber ? "Zauber" : z.waffe ? "Waffen" : baumBereich(z.lname),
+      ring: Math.min(4, Math.max(1, Math.round(z.ep / (z.zauber ? 30 : 10)))),
+    }));
   }
   // Korrektur durch die Spielleitung: nur Zurücknehmen, und zwar mit Erstattung. Werte steigen ausschließlich
   // über bezahltes Lernen. Erstattet wird, was laut Zahlungsbuch bezahlt wurde (EP, Gold, Praxispunkte);
@@ -2606,102 +2559,782 @@
         s.ep += e.ep; s.gold += e.gold;
       }));
   }
+  const STERN_STATUS = { gelernt: "Gelernt", lernbar: "Jetzt lernbar", gold: "Mit Gold statt EP lernbar", teuer: "EP oder Gold reichen noch nicht",
+    spaeter: "Erst nach dem Lernen", gesperrt: "Nicht lernbar", teilweise: "Teilweise bekannt" };
   /**
-   * Lernbaum als eigenständiges Element (für die Lernansicht hier und, mit extern, den Reiter im
-   * Foundry-Bogen). Umschalten der Ansicht zeichnet nur den Baum neu; Buchungen laufen über buchen()
-   * und damit über das übliche Neuzeichnen und Speichern, das externe Bäume mitnimmt.
+   * Lernstern als eigenständiges Element (für die Lernansicht hier und, mit extern, den Reiter
+   * „Entwicklung“ im Foundry-Bogen). Zoom und gewählte Kette gehören zur Sitzung und überstehen das
+   * Neuzeichnen. Buchungen laufen über buchen() und damit über das übliche Neuzeichnen und Speichern,
+   * das externe Sterne mitnimmt.
    */
-  function lernbaum(extern = false) {
-    const kl = klasse();
-    const box = h("div", { class: "lernbaum" });
-    if (!kl) { box.append(info("Zuerst in der Erschaffung einen Abenteurertyp wählen.")); return box; }
-    const gesperrt = sperren().lernen;
-    const zeichne = () => {
-      const aeste = baumAeste(), sp = S.spiel;
-      const korrektur = baumAnsicht.korrektur && darfVergeben();
-      const kompakt = baumAnsicht.modus === "lernbar" && !korrektur;
-      const sichtbar = (z) => !kompakt || (z.erreichbar > 0 && !z.gesperrt);
-      // kompakt: vom gelernten Teil nur der aktuelle Wert, dazu alle jetzt bezahlbaren Knoten
-      // (Zaubergruppen: nur die Spruchstufen, in denen jetzt ein Zauber bezahlbar ist)
-      const knotenSichtbar = (z) => (k, i) => !kompakt || k.art === "lernbar" || k.art === "gold" || (!z.zauber && k.art === "gelernt" && z.knoten[i + 1]?.art !== "gelernt");
-      const zaehle = (liste, f) => liste.reduce((n, z) => n + (f(z) ? 1 : 0), 0);
-      const alle = aeste.flatMap((a) => a.zweige);
-      const knotenEl = (k, z) => {
-        const kind = [h("span", { class: "lb-wert" }, k.neu ? vz(k.wert) : k.wert), k.zahl ? h("small", { class: "lb-zahl" }, k.zahl) : null];
-        const klasse_ = `lb-knoten ${k.art}${k.neu ? " neu" : ""}`;
-        const label = `${z.titel} ${k.titel}`;
-        if (korrektur && k.korrektur) return h("button", { type: "button", class: klasse_ + " korrektur", title: k.korrektur.titel, "aria-label": `${z.titel}: ${k.korrektur.titel}`, onclick: k.korrektur.aktion }, kind);
-        return k.aktion && (!gesperrt || korrektur)
-          ? h("button", { type: "button", class: klasse_, title: k.titel, "aria-label": label, onclick: k.aktion }, kind)
-          : h("span", { class: klasse_, title: k.titel, "aria-label": label, role: "img" }, kind);
-      };
-      const zweigEl = (z) => h("li", { class: `lb-zweig${z.gelernt ? " gelernt" : ""}${z.gesperrt ? " gesperrt" : ""}${z.erreichbar ? " erreichbar" : ""}`, "data-zweig": z.id },
-        h("div", { class: "lb-name" },
-          h("strong", {}, z.titel, korrektur && z.vergessen ? h("button", { type: "button", class: "lb-vergessen", title: "Spielleitung: ganz zurücknehmen, Lernkosten und Steigerungen werden erstattet", "aria-label": `${z.titel} zurücknehmen`, onclick: z.vergessen }, "zurücknehmen") : null),
-          h("span", { class: "lb-merkmale" },
-            z.zauber ? null : z.gelernt ? h("span", { class: "lb-aktuell" }, vz(z.wert)) : null,
-            z.le ? h("span", { title: "Leiteigenschaft" }, z.le) : null,
-            z.gruppe ? h("span", { title: "Steigerungsgruppe" }, `Gr. ${z.gruppe}`) : null,
-            h("span", { class: `lb-kosten k${z.ep}`, title: z.zauber ? "EP je LE für diese Zaubergruppe" : `EP je TE für ${kl.name}: ${BAUM_KOSTEN[z.ep] || ""}` }, `${z.ep} EP/${z.zauber ? "LE" : "TE"}`))),
-        h("ol", { class: "lb-kette" }, z.knoten.map((k, i) => knotenSichtbar(z)(k, i)
-          ? h("li", { class: i && ["gelernt", "teilweise"].includes(z.knoten[i - 1].art) && ["gelernt", "teilweise", "lernbar", "gold"].includes(k.art) ? "verbunden" : null }, knotenEl(k, z)) : null)));
-      const astEl = (a, i) => {
-        const zw = a.zweige.filter(sichtbar);
-        if (kompakt && !zw.length) return null;
-        return h("section", { class: `lb-ast f${(i % 7) + 1}`, "data-ast": a.id },
-          h("header", { class: "lb-ast-kopf" },
-            h("span", { class: "lb-ast-knoten", "aria-hidden": "true" }, a.titel.slice(0, 1)),
-            h("h3", {}, a.titel, a.unter ? h("small", {}, ` ${a.unter}`) : null),
-            h("span", { class: "lb-ast-stand" }, kompakt ? `${zw.length} jetzt lernbar` : `${zaehle(a.zweige, (z) => z.gelernt)} gelernt · ${zaehle(a.zweige, (z) => z.erreichbar > 0)} jetzt lernbar`)),
-          zw.length ? h("ol", { class: "lb-zweige" }, zw.map(zweigEl)) : info("Hier ist gerade nichts gelernt oder bezahlbar."));
-      };
-      box.replaceChildren(
-        h("div", { class: "lb-kopf" },
-          h("div", { class: "lb-stamm" },
-            h("span", { class: "lb-stamm-knoten", "aria-hidden": "true" }, kl.name.slice(0, 1)),
-            h("div", {}, h("strong", {}, `${kl.name}${S.rasse !== "Mensch" ? ` (${S.rasse})` : ""}`),
-              h("small", {}, `Grad ${aktGrad()} · ${fmt(sp.ep)} EP · ${fmt(sp.gold)} GS · ${zaehle(alle, (z) => z.gelernt)} gelernt, ${zaehle(alle, (z) => z.erreichbar > 0)} jetzt lernbar`))),
-          h("div", { class: "lb-steuerung" },
-            h("div", { class: "lb-umschalter lb-modus", role: "group", "aria-label": "Umfang" }, [["lernbar", "Jetzt lernbar"], ["alles", "Ganzer Baum (planen)"]].map(([id, text]) =>
-              h("button", { type: "button", "data-modus": id, class: (kompakt ? "lernbar" : "alles") === id ? "aktiv" : null, "aria-pressed": String((kompakt ? "lernbar" : "alles") === id), onclick: () => { baumAnsicht.modus = id; if (id === "lernbar") baumAnsicht.korrektur = false; zeichne(); } }, text))),
-            kompakt ? null : h("div", { class: "lb-umschalter", role: "group", "aria-label": "Äste ordnen" }, BAUM_GRUPPIERUNG.map(([id, text]) =>
-              h("button", { type: "button", class: baumAnsicht.gruppierung === id ? "aktiv" : null, "aria-pressed": String(baumAnsicht.gruppierung === id), onclick: () => { baumAnsicht.gruppierung = id; zeichne(); } }, text))),
-            darfVergeben() ? h("label", { class: "schalter lb-korrektur-schalter" }, h("input", { type: "checkbox", checked: baumAnsicht.korrektur, onchange: (ev) => { baumAnsicht.korrektur = ev.target.checked; zeichne(); } }), " Korrigieren (Spielleitung)") : null)),
-        korrektur ? h("div", { class: "sperre-hinweis lb-korrektur-hinweis" }, "Korrekturmodus: Ein Klick auf eine gelernte Stufe (gestrichelt) setzt die Fertigkeit dorthin zurück und erstattet EP, Gold und Praxispunkte, die dafür bezahlt wurden. „zurücknehmen“ entfernt eine im Spiel gelernte Fertigkeit samt Lernkosten. Steigern und Lernen kosten auch hier EP und Gold; gesperrte Fertigkeiten lassen sich bezahlt trotzdem lernen. Werte aus der Erschaffung ändern sich nur in deren Schritten. Alles steht im Protokoll und lässt sich rückgängig machen.") : "",
-        h("ul", { class: "lb-legende", "aria-label": "Legende" },
-          (kompakt ? [["gelernt", "aktueller Wert"], ["lernbar", "jetzt lernbar (Klick bucht nach Rückfrage, Praxispunkte zuerst)"], ["gold", "mit Gold statt EP lernbar (Klick öffnet das Fenster)"]]
-            : [["gelernt", "gelernt"], ["lernbar", "jetzt lernbar (Klick bucht nach Rückfrage)"], ["gold", "mit Gold statt EP lernbar"], ["teuer", "EP oder Gold reichen noch nicht"], ["spaeter", "erst nach dem Lernen"], ["gesperrt", "nicht lernbar"]])
-            .map(([art, text]) => h("li", {}, h("span", { class: `lb-knoten ${art}`, "aria-hidden": "true" }), text)),
-          h("li", {}, h("span", { class: `lb-knoten ${kompakt ? "lernbar" : "teuer"} neu`, "aria-hidden": "true" }), "Neu lernen (Startwert)")),
-        gesperrt ? h("div", { class: "sperre-hinweis warnung" }, gesperrt) : "",
-        h("div", { class: "lb-aeste" }, aeste.map(astEl).filter(Boolean)),
-        kompakt ? baumAusgeblendet(alle, sp, () => { baumAnsicht.modus = "alles"; zeichne(); }) : "");
+  function lernstern(extern = false) {
+    const box = h("div", { class: "lernstern" });
+    if (!klasse()) { box.append(info("Zuerst in der Erschaffung einen Abenteurertyp wählen.")); return box; }
+    const A = sternAnsicht;
+    const SLOT = 31, STEP = 66, BR = 12, LERN = 84, LUECKE = 1.6;
+    const NS = "http://www.w3.org/2000/svg";
+    const sv = (t, a = {}, ...kinder) => {
+      const e = document.createElementNS(NS, t);
+      for (const [k, v] of Object.entries(a)) if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v);
+      for (const x of kinder.flat()) if (x !== null && x !== undefined && x !== false) e.append(x);
+      return e;
     };
+    const tx = (s, a) => { const e = sv("text", a); e.textContent = s; return e; };
+    const farbe = (b) => `lsf-${Math.max(0, STERN_BEREICHE.indexOf(b))}`;
+    const svg = sv("svg", { role: "img", "aria-label": "Lernstern: Fertigkeiten, Waffen und Zauber als Perlenketten" });
+    const gGrund = sv("g"), gKetten = sv("g", { class: "ls-ketten" }), gText = sv("g");
+    svg.append(gGrund, gKetten, gText);
+    const kompass = h("div", { class: "ls-kompass", hidden: true });
+    const fenster = h("section", { class: "ls-fenster", hidden: true, role: "dialog" });
+    const knopf = (text, label, onclick) => h("button", { type: "button", "aria-label": label, title: label, onclick }, text);
+    const buehne = h("div", { class: "ls-stern stufe-1" }, kompass, svg,
+      h("div", { class: "ls-zoom" }, knopf("+", "Vergrößern", () => zoomUm(1 / 1.6)), knopf("−", "Verkleinern", () => zoomUm(1.6)), knopf("⌂", "Ganzen Stern zeigen", () => { A.nav = null; ganz(); })),
+      fenster);
+    const stufenKnoepfe = [[1, "I", "Bereiche"], [2, "II", "Fertigkeiten"], [3, "III", "Lernkosten"]].map(([n, z, t]) =>
+      h("button", { type: "button", "data-stufe": n, onclick: () => stufeWaehlen(n) }, h("strong", {}, z), t));
+    const pfadStufe = h("span"), pfadOrt = h("strong");
+    const vollKnopf = h("button", { type: "button", class: "klein-knopf ls-vollbild-knopf", "aria-pressed": "false", onclick: () => vollbild(!vollHuelle) }, "Vollbild");
+    const hinweise = h("div", { class: "ls-hinweise" });
+    box.append(hinweise,
+      h("div", { class: "ls-steuerung" }, h("div", { class: "ls-stufen", role: "group", "aria-label": "Zoomstufen" }, stufenKnoepfe),
+        h("div", { class: "ls-pfad", "aria-live": "polite" }, pfadStufe, h("span", { "aria-hidden": "true" }, "›"), pfadOrt), vollKnopf),
+      buehne,
+      h("ul", { class: "ls-legende", "aria-label": "Legende" }, [["gelernt", "Gelernt"], ["lernbar", "Jetzt lernbar"], ["frei", "Mit Praxispunkten"], ["gold", "Mit Gold statt EP"], ["tot", "PP verfallen"], ["offen", "Später oder zu teuer"]]
+        .map(([k, t]) => h("li", {}, h("i", { class: `ls-muster ${k}`, "aria-hidden": "true" }), t))));
+
+    let ketten = [], sek = [], RS = 0, G = 1, M = 0, stufe = 1;
+    const breite = () => svg.clientWidth || 0;
+    const ansicht = () => ({ x: A.fx * G, y: A.fy * G, w: A.fw * G });
+    const kette = (id) => ketten.find((k) => k.id === id);
+    function setView() {
+      const v = ansicht();
+      svg.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.w}`);
+      const px = breite() / v.w;
+      stufe = px >= 0.75 ? 3 : px >= 0.39 ? 2 : 1;
+      buehne.classList.remove("stufe-1", "stufe-2", "stufe-3");
+      buehne.classList.add(`stufe-${stufe}`);
+      if (stufe !== 3) schliesseFenster();
+      kopf();
+      lesbarkeit();
+    }
+    function zoomAuf(cx, cy, w) {
+      if (!breite()) return;
+      w = Math.min(G, Math.max(Math.min(G / 9, breite() / 2.4), w));
+      if (w >= G) Object.assign(A, { fx: 0, fy: 0, fw: 1 });
+      else Object.assign(A, { fw: w / G, fx: (cx - w / 2) / G, fy: (cy - w / 2) / G });
+      setView();
+    }
+    const ganz = () => zoomAuf(M, M, G);
+    const zoomUm = (f) => { const v = ansicht(); zoomAuf(v.x + v.w / 2, v.y + v.w / 2, v.w * f); };
+
+    // Ketten im Uhrzeigersinn, je Bereich nach Preis und Name, Lücke zwischen den Bereichen; Kampf oben
+    function anordnen() {
+      const aktiv = STERN_BEREICHE.filter((b) => ketten.some((k) => k.bereich === b));
+      const schritt = (Math.PI * 2) / (ketten.length + aktiv.length * LUECKE);
+      let a = -Math.PI / 2;
+      const liste = [];
+      for (const b of aktiv) {
+        const ks = ketten.filter((k) => k.bereich === b).sort((x, y) => x.ring - y.ring || x.titel.localeCompare(y.titel, "de"));
+        const a0 = a; a += schritt * LUECKE / 2;
+        for (const k of ks) { k.winkel = a + schritt / 2; a += schritt; }
+        a += schritt * LUECKE / 2;
+        liste.push({ b, a0, a1: a, ks });
+      }
+      const dreh = liste.length ? -(liste[0].a0 + liste[0].a1) / 2 - Math.PI / 2 : 0;
+      for (const k of ketten) k.winkel += dreh;
+      for (const s of liste) { s.a0 += dreh; s.a1 += dreh; }
+      return liste;
+    }
+    const pt = (r, a) => [M + r * Math.cos(a), M + r * Math.sin(a)];
+    const bogen = (ri, ro, a0, a1) => {
+      const gross = a1 - a0 > Math.PI ? 1 : 0;
+      const [ix0, iy0] = pt(ri, a0), [ox0, oy0] = pt(ro, a0), [ox1, oy1] = pt(ro, a1), [ix1, iy1] = pt(ri, a1);
+      return `M${ix0} ${iy0} L${ox0} ${oy0} A${ro} ${ro} 0 ${gross} 1 ${ox1} ${oy1} L${ix1} ${iy1} A${ri} ${ri} 0 ${gross} 0 ${ix0} ${iy0} Z`;
+    };
+    function grund(RMAX) {
+      const sp = S.spiel, kl = klasse();
+      gGrund.replaceChildren(); gText.replaceChildren();
+      for (let r = 1; r <= 4; r++) gGrund.append(sv("circle", { class: "ls-ring", cx: M, cy: M, r: RS + (r - 1) * STEP }));
+      for (const s of sek) {
+        const zone = sv("path", { class: `ls-zone ${farbe(s.b)}`, d: bogen(RS - 115, RMAX - 100, s.a0 + 0.008, s.a1 - 0.008), role: "button", tabindex: "-1", "aria-label": `Bereich ${s.b} öffnen`, "data-bereich": s.b });
+        zone.addEventListener("click", () => wechselBereich(s.b));
+        zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wechselBereich(s.b); } });
+        gGrund.append(zone);
+        const r = RS - 30, [x0, y0] = pt(r, s.a0 + 0.012), [x1, y1] = pt(r, s.a1 - 0.012);
+        gGrund.append(sv("path", { class: `ls-saum ${farbe(s.b)}`, d: `M${x0} ${y0} A${r} ${r} 0 ${s.a1 - s.a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}` }));
+        const [lx, ly] = pt(RS + 650, (s.a0 + s.a1) / 2);
+        const t = tx(s.b, { x: lx, y: ly, class: `ls-bereichsname ${farbe(s.b)}` });
+        t.addEventListener("click", () => wechselBereich(s.b));
+        gText.append(t);
+      }
+      gGrund.append(sv("circle", { class: "ls-mitte", cx: M, cy: M, r: RS - 60 }), sv("circle", { class: "ls-mitte-innen", cx: M, cy: M, r: RS - 76 }));
+      const ppSumme = summe(Object.values(sp.pp));
+      gText.append(tx(kl.name, { x: M, y: M - 70, class: "ls-mitte-titel" }),
+        tx(`${S.rasse !== "Mensch" ? S.rasse + " · " : ""}Grad ${aktGrad()}`, { x: M, y: M - 8, class: "ls-mitte-text ls-d0" }),
+        tx(`${fmt(sp.ep)} EP · ${fmt(sp.gold)} GS${ppSumme ? ` · ${ppSumme} PP` : ""}`, { x: M, y: M + 48, class: "ls-mitte-text" }),
+        tx("Erstlernen: LE, 200 GS je LE", { x: M, y: M + 110, class: "ls-mitte-klein" }),
+        tx("Steigern: TE, 20 GS je TE", { x: M, y: M + 150, class: "ls-mitte-klein" }));
+    }
+    function zeichneKette(k) {
+      const deg = (k.winkel * 180) / Math.PI;
+      const gegen = `rotate(${-deg})`;
+      const g = sv("g", { class: `ls-kette ${farbe(k.bereich)}${k.gesperrt ? " gesperrt" : ""}${k.gelernt ? " gelernt" : ""}`, "data-zweig": k.id, "data-bereich": k.bereich,
+        transform: `translate(${M} ${M}) rotate(${deg})` });
+      const v = sv("g", { transform: `translate(${RS + (k.ring - 1) * STEP} 0)` });
+      g.append(v);
+      g.addEventListener("click", (e) => { e.stopPropagation(); waehle(k.id); if (stufe === 2) fokusKette(k.id); });
+      const xs = k.knoten.map((_, j) => LERN + j * STEP), ende = xs[xs.length - 1];
+      const letzteG = k.knoten.reduce((n, p, j) => (p.art === "gelernt" || (k.zauber && p.art === "teilweise") ? j : n), -1);
+      v.append(sv("line", { class: "ls-faden", x1: 0, y1: 0, x2: ende, y2: 0 }));
+      if (letzteG >= 0) v.append(sv("line", { class: "ls-faden-gelernt", x1: 0, y1: 0, x2: xs[letzteG], y2: 0 }));
+      // Praxispunkte als grüner Belag auf dem Faden, so weit sie Stufen bezahlen
+      if (!k.zauber) k.knoten.forEach((p, j) => {
+        if (!p.pp || !j) return;
+        const x0 = xs[j - 1] + BR, x1 = xs[j - 1] + (xs[j] - xs[j - 1]) * (p.pp / p.menge);
+        v.append(sv("line", { class: "ls-pp-belag", x1: x0, y1: 0, x2: Math.max(x0 + 2, Math.min(x1, xs[j] - BR)), y2: 0 }));
+      });
+      v.append(sv("path", { class: "ls-raute", d: "M-9 0 L0 -9 L9 0 L0 9 Z" }));
+      if (k.ppV) v.append(sv("g", { class: "ls-pp-scheibe", transform: "translate(-30 0)" }, sv("circle", { r: 15 }), sv("g", { transform: gegen }, tx(k.ppV, {}))));
+      k.knoten.forEach((p, j) => {
+        const mx = j === 0 ? LERN / 2 + 4 : xs[j] - STEP / 2;
+        const zustand = p.pp ? "pp" : p.art === "lernbar" || p.art === "gold" ? "lernbar" : p.art === "gelernt" ? "gelernt" : "offen";
+        v.append(sv("g", { class: `ls-kosten ls-d2 ${zustand}`, transform: `translate(${mx} 0) ${gegen}`, "data-mx": mx, "data-deg": deg },
+          tx(p.kurz, { y: -3 }), tx(`${fmt(p.gold)} GS`, { y: 11, class: "ls-gold" })));
+        const art = p.frei ? "frei" : p.art;
+        const pg = sv("g", { class: "ls-perle", transform: `translate(${xs[j]} 0)`, "data-art": art, "data-wert": p.wert, role: "button", tabindex: "-1",
+          "aria-label": `${k.titel} ${k.zauber ? "Spruchstufe " + p.wert : vz(p.wert)}: ${STERN_STATUS[p.art] || ""}` });
+        const los = (e) => { e.stopPropagation(); perleWaehlen(k.id, p.wert, true); };
+        pg.addEventListener("click", los);
+        pg.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); los(e); } });
+        if (art === "lernbar" || art === "gold" || art === "frei") pg.append(sv("circle", { class: "ls-glanz", r: BR + 6 }));
+        pg.append(sv("circle", { class: "k", r: BR }), sv("circle", { class: "ls-treffer", r: 25 }),
+          sv("g", { class: "ls-wert ls-d2", transform: gegen }, tx(k.zauber ? p.zahl : vz(p.wert), {})));
+        const titel = sv("title"); titel.textContent = `${k.titel} · ${p.titel}`; pg.append(titel);
+        v.append(pg);
+      });
+      if (k.ppTot) v.append(sv("circle", { class: "ls-pp-tot", cx: ende, cy: 0, r: BR + 5 }));
+      v.append(sv("g", { class: "ls-namengruppe", transform: `translate(${ende + BR + 30} 0) ${gegen}` },
+        tx(k.titel, { class: "ls-name ls-d1" }),
+        tx(k.gesperrt ? k.grund || "gesperrt" : `${k.ep} EP/${k.zauber ? "LE" : "TE"}`, { y: 20, class: "ls-name-extra ls-d2" }),
+        k.ppTot ? tx(`${k.ppTot} PP verfallen`, { y: 38, class: "ls-pp-tot-text ls-d2" }) : null));
+      return g;
+    }
+    function kompassBauen() {
+      const r = 55, innen = 18, c = 60;
+      const p = (rad, a) => [c + rad * Math.cos(a), c + rad * Math.sin(a)];
+      const rad = sv("svg", { viewBox: "0 0 120 120", role: "group", "aria-label": "Bereiche des Lernsterns" });
+      for (const s of sek) {
+        const a = s.a0 + 0.009, b = s.a1 - 0.009, gross = b - a > Math.PI ? 1 : 0;
+        const [x0, y0] = p(innen, a), [x1, y1] = p(r, a), [x2, y2] = p(r, b), [x3, y3] = p(innen, b);
+        const pfad = sv("path", { class: `ls-kompass-stueck ${farbe(s.b)}`, d: `M${x0} ${y0} L${x1} ${y1} A${r} ${r} 0 ${gross} 1 ${x2} ${y2} L${x3} ${y3} A${innen} ${innen} 0 ${gross} 0 ${x0} ${y0} Z`,
+          role: "button", tabindex: "0", "aria-label": `Bereich ${s.b} anzeigen`, "data-bereich": s.b });
+        const t = sv("title"); t.textContent = s.b; pfad.append(t);
+        pfad.addEventListener("click", (e) => { e.stopPropagation(); wechselBereich(s.b); });
+        pfad.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wechselBereich(s.b); } });
+        rad.append(pfad);
+      }
+      rad.append(sv("circle", { class: "ls-kompass-kern", cx: c, cy: c, r: innen - 1 }), tx("", { x: c, y: c, class: "ls-kompass-text" }));
+      kompass.replaceChildren(rad);
+    }
+    function bereichPunkt(name) {
+      const s = sek.find((x) => x.b === name);
+      if (!s) return null;
+      const a = (s.a0 + s.a1) / 2;
+      const enden = s.ks.map((k) => RS + (k.ring - 1) * STEP + LERN + (k.knoten.length - 1) * STEP + BR + 14);
+      const r = Math.max(RS + 320, enden.reduce((n, x) => n + x, 0) / Math.max(1, enden.length) - 90);
+      return pt(r, a);
+    }
+    function fokusBereich(name) {
+      const p = bereichPunkt(name);
+      if (!p) return;
+      A.nav = name;
+      zoomAuf(p[0], p[1], breite() / 0.57);
+    }
+    function fokusKette(id) {
+      const k = kette(id);
+      if (!k) return;
+      waehle(id); A.nav = k.bereich;
+      // so nah, dass Kosten lesbar sind; auf schmalen Bildschirmen nur knapp über der Schwelle zu Stufe III
+      const w = breite() / Math.max(0.8, Math.min(1.95, breite() / 520));
+      // Mitte: die nächste offene Perle, auf breiten Bildschirmen weiter außen, damit die ganze Kette passt
+      const offen = Math.max(0, k.knoten.findIndex((p) => p.art !== "gelernt"));
+      const mitte = Math.min(k.knoten.length - 1, Math.max(offen, Math.min(5, Math.floor(w / 2 / STEP) - 1)));
+      const [x, y] = pt(RS + (k.ring - 1) * STEP + LERN + mitte * STEP, k.winkel);
+      zoomAuf(x, y, w);
+    }
+    function wechselBereich(name) {
+      if (!sek.some((s) => s.b === name)) return;
+      schliesseFenster();
+      if (stufe === 3) {
+        const moeglich = ketten.filter((k) => k.bereich === name);
+        const k = moeglich.find((x) => x.gelernt && x.erreichbar) || moeglich.find((x) => x.gelernt) || moeglich[0];
+        if (k) return fokusKette(k.id);
+      }
+      fokusBereich(name);
+    }
+    function stufeWaehlen(n) {
+      if (n === 1) { A.nav = null; ganz(); }
+      else if (n === 2) fokusBereich(A.nav || kette(A.wahl)?.bereich || sek[0]?.b);
+      else fokusKette(A.wahl || ketten[0]?.id);
+    }
+    function waehle(id) {
+      A.wahl = id;
+      for (const g of gKetten.children) g.classList.toggle("wahl", g.dataset.zweig === id);
+      kopf();
+      lesbarkeit();
+    }
+    // direkt: Klick auf eine sichtbare Perle in Stufe III, dann bleibt der Ausschnitt
+    function perleWaehlen(id, wert, direkt = false) {
+      waehle(id);
+      if (stufe !== 3 || !direkt) fokusKette(id);
+      zeigeFenster(id, wert);
+    }
+    function kopf() {
+      for (const b of stufenKnoepfe) { const an = Number(b.dataset.stufe) === stufe; b.classList.toggle("aktiv", an); b.setAttribute("aria-pressed", String(an)); }
+      const k = kette(A.wahl), ort = A.nav || k?.bereich || "";
+      pfadStufe.textContent = ["Bereiche", "Fertigkeiten", "Lernkosten"][stufe - 1];
+      pfadOrt.textContent = stufe === 1 ? "Bereich antippen oder heranzoomen" : stufe === 2 ? ort : `${ort} / ${k?.titel || ""}`;
+      kompass.hidden = stufe === 1;
+      for (const p of kompass.querySelectorAll(".ls-kompass-stueck")) p.classList.toggle("aktiv", p.dataset.bereich === ort);
+      const kern = kompass.querySelector(".ls-kompass-text");
+      if (kern) kern.textContent = ort.length > 10 ? ort.slice(0, 9) + "…" : ort;
+    }
+    // Vollbild: der Stern wandert in eine Hülle über allem (wie die Dialoge, aber darunter, damit
+    // Nachfragen beim Lernen sichtbar bleiben); an der alten Stelle bleibt ein Platzhalter.
+    let vollHuelle = null, vollPlatz = null, vollBeobachter = null;
+    function vollbild(an) {
+      if (an === !!vollHuelle) return;
+      if (an) {
+        vollPlatz = document.createComment("lernstern");
+        box.before(vollPlatz);
+        vollHuelle = h("div", { class: "midgard-cmt cmt-overlay ls-vollbild", role: "dialog", "aria-modal": "true", "aria-label": "Lernstern im Vollbild" }, box);
+        document.body.append(vollHuelle);
+        // Neuzeichnen des Bogens erzeugt einen neuen Stern an alter Stelle; dieser hier zeichnet sich selbst nach
+        if (!extern) { vollBeobachter = () => (vollHuelle ? zeichne() : null); baumBeobachter.add(vollBeobachter); }
+      } else {
+        if (vollPlatz?.isConnected) vollPlatz.replaceWith(box); else box.remove();
+        vollHuelle.remove();
+        vollHuelle = vollPlatz = null;
+        if (vollBeobachter) { baumBeobachter.delete(vollBeobachter); vollBeobachter = null; }
+      }
+      box.classList.toggle("ls-ist-vollbild", an);
+      vollKnopf.textContent = an ? "Vollbild schließen" : "Vollbild";
+      vollKnopf.setAttribute("aria-pressed", String(an));
+      requestAnimationFrame(() => { if (box.isConnected) { setView(); if (an) vollKnopf.focus({ preventScroll: true }); } });
+    }
+    // kurze Angaben nicht mitten im Wort umbrechen („10 EP je TE“ bleibt zusammen)
+    const zusammen = (t) => t.replace(/ /g, "\u00a0");
+    let rueckFokus = null;
+    function schliesseFenster() {
+      if (fenster.hidden) return;
+      fenster.hidden = true;
+      if (rueckFokus?.isConnected) rueckFokus.focus?.({ preventScroll: true });
+    }
+    function zeigeFenster(id, wert) {
+      const k = kette(id), p = k?.knoten.find((x) => x.wert === wert);
+      if (!p) return;
+      rueckFokus = document.activeElement;
+      const sperre = sperren().lernen, sl = darfVergeben();
+      const status = p.frei ? "Mit Praxispunkten lernbar" : STERN_STATUS[p.art] || "";
+      const tun = (f) => () => { schliesseFenster(); f(); };
+      const haupttext = p.art === "lernbar" ? (k.zauber ? "Zauber auswählen" : p.neu ? "Lernen" : "Steigern")
+        : p.art === "gold" ? (k.zauber ? "Zauber auswählen (Gold statt EP)" : "Mit Gold statt EP steigern")
+          : k.zauber ? "Zauber auswählen" : "Ausführliches Fenster (Belohnung, Gold)";
+      const kann = p.aktion && !sperre;
+      const zu = h("button", { type: "button", class: "ls-zu", "aria-label": "Lernfenster schließen", onclick: () => schliesseFenster() }, "×");
+      fenster.className = `ls-fenster ${farbe(k.bereich)}`;
+      fenster.setAttribute("aria-label", `Lernen: ${k.titel}`);
+      fenster.replaceChildren(...[
+        h("div", { class: "ls-fenster-kopf" }, h("strong", {}, k.titel), zu),
+        h("p", { class: "ls-fenster-unter" }, [k.bereich, k.zauber ? `Spruchstufe ${p.wert}` : vz(p.wert), status].filter(Boolean).join(" · ")),
+        h("div", { class: "ls-fenster-kosten" }, [["Aufwand", p.aufwand], ["EP", fmt(p.ep)], ["Gold", `${fmt(p.gold)} GS`]].map(([t, w]) => h("div", {}, h("small", {}, t), h("b", {}, w)))),
+        (p.zusatz ?? p.titel) ? h("p", { class: "ls-fenster-text" }, p.zusatz ?? p.titel) : null,
+        h("p", { class: "ls-fenster-merkmale" }, [k.le ? `Leiteigenschaft ${k.le}` : null, k.gruppe ? `Steigerungsgruppe ${k.gruppe}` : null, `${k.ep} EP je ${k.zauber ? "LE" : "TE"}`, k.ppV ? `${k.ppV} PP` : null].filter(Boolean).map(zusammen).join(" · ")),
+        h("button", { type: "button", class: `ls-lernen${p.frei ? " frei" : ""}`, disabled: !kann, onclick: kann ? tun(p.aktion) : null },
+          kann ? haupttext : sperre ? "Lernen ist gesperrt" : p.art === "gelernt" ? "Bereits gelernt" : status),
+        sperre ? h("p", { class: "ls-fenster-text warnung" }, sperre) : null,
+        sl && p.korrektur ? h("button", { type: "button", class: "ls-korrektur", onclick: tun(p.korrektur.aktion) }, p.korrektur.titel) : null,
+        sl && k.vergessen && p.art === "gelernt" ? h("button", { type: "button", class: "ls-vergessen", onclick: tun(k.vergessen) }, "Spielleitung: ganz zurücknehmen, Lernkosten und Steigerungen werden erstattet") : null].filter(Boolean));
+      fenster.hidden = false;
+      requestAnimationFrame(() => { fenster.scrollIntoView?.({ block: "nearest" }); zu.focus({ preventScroll: true }); });
+    }
+    // Beschriftung je Zoomstufe ohne Überlappung: was keinen Platz hat, wird ausgeblendet (bleibt über
+    // die Perlen und das Lernfenster erreichbar). Schriftgrößen in Bildschirmpixeln, nicht mitskaliert.
+    let lesbarFrame = 0;
+    function lesbarkeit() {
+      cancelAnimationFrame(lesbarFrame);
+      lesbarFrame = requestAnimationFrame(() => {
+        const wurzelRect = svg.getBoundingClientRect();
+        if (!wurzelRect.width || !box.isConnected) return;
+        const skala = breite() / ansicht().w;
+        const geschuetzt = [buehne.querySelector(".ls-zoom")?.getBoundingClientRect()];
+        if (!kompass.hidden) geschuetzt.push(kompass.getBoundingClientRect());
+        const schneidet = (a, b, luft = 3) => a && b && a.width > 0 && b.width > 0 && a.left < b.right + luft && a.right > b.left - luft && a.top < b.bottom + luft && a.bottom > b.top - luft;
+        const drin = (r, rand = 5) => r.width > 1 && r.height > 1 && r.left >= wurzelRect.left + rand && r.right <= wurzelRect.right - rand && r.top >= wurzelRect.top + rand && r.bottom <= wurzelRect.bottom - rand;
+        const verdeckt = (r) => geschuetzt.some((p) => schneidet(r, p, 5));
+        const gruppen = [...gKetten.children];
+        const gewaehlt = gruppen.find((g) => g.dataset.zweig === A.wahl);
+        const namen = [...gText.querySelectorAll(".ls-bereichsname")];
+        for (const n of namen) { n.style.display = ""; if (stufe === 1) n.style.fontSize = Math.min(20, Math.max(13, breite() * 0.038)) / skala + "px"; }
+        for (const g of gruppen) {
+          const gleich = !A.nav || g.dataset.bereich === A.nav;
+          g.classList.toggle("wahl", g === gewaehlt);
+          g.classList.toggle("anderer-bereich", stufe >= 2 && !gleich);
+          g.classList.toggle("nicht-gewaehlt", stufe === 3 && g !== gewaehlt);
+          for (const p of g.querySelectorAll(".ls-perle")) p.setAttribute("tabindex", stufe === 3 && g === gewaehlt ? "0" : "-1");
+          for (const n of g.querySelectorAll(".ls-name")) { n.style.display = ""; if (stufe >= 2) n.style.fontSize = (stufe === 2 ? 15 : 14) / skala + "px"; }
+          for (const e of g.querySelectorAll(".ls-kosten, .ls-wert")) e.style.display = "";
+        }
+        for (const z of gGrund.querySelectorAll(".ls-zone")) z.setAttribute("tabindex", stufe === 1 ? "0" : "-1");
+        if (stufe === 1) {
+          const belegt = [];
+          for (const n of namen) {
+            const r = n.getBoundingClientRect();
+            if (!drin(r, 3) || verdeckt(r) || belegt.some((b) => schneidet(r, b, 4))) n.style.display = "none"; else belegt.push(r);
+          }
+          return;
+        }
+        if (stufe === 2) {
+          const belegt = [];
+          const kandidaten = gruppen.filter((g) => !A.nav || g.dataset.bereich === A.nav).sort((a, b) => (a === gewaehlt ? -1 : b === gewaehlt ? 1 : 0));
+          for (const g of kandidaten) {
+            const n = g.querySelector(".ls-name");
+            if (!n) continue;
+            const r = n.getBoundingClientRect();
+            if (!drin(r, 8) || verdeckt(r) || belegt.some((b) => schneidet(r, b, 6))) n.style.display = "none"; else belegt.push(r);
+          }
+          return;
+        }
+        // Stufe III: nur die gewählte Kette beschriften; sie kommt nach oben, damit Nachbarn nichts überdecken
+        if (!gewaehlt) return;
+        if (gKetten.lastElementChild !== gewaehlt) gKetten.append(gewaehlt);
+        const kosten = [...gewaehlt.querySelectorAll(".ls-kosten")];
+        const perlen = [...gewaehlt.querySelectorAll(".ls-perle")];
+        const perlRects = perlen.map((p) => p.querySelector("circle.k")?.getBoundingClientRect()).filter(Boolean);
+        const belegt = [];
+        for (const w of gewaehlt.querySelectorAll(".ls-wert text")) w.style.fontSize = 13 / skala + "px";
+        for (const lab of kosten) {
+          const zeilen = [...lab.querySelectorAll("text")];
+          zeilen.forEach((t, i) => { t.style.fontSize = (i === 0 ? 14 : 12) / skala + "px"; t.setAttribute("y", String((i === 0 ? -3 : 13) / skala)); });
+          const mx = Number(lab.dataset.mx), deg = Number(lab.dataset.deg);
+          let ok = false;
+          for (const px of [32, -32, 45, -45, 60, -60]) {
+            lab.setAttribute("transform", `translate(${mx} ${px / skala}) rotate(${-deg})`);
+            lab.style.display = "";
+            const r = lab.getBoundingClientRect();
+            if (!drin(r, 6) || verdeckt(r) || belegt.some((b) => schneidet(r, b, 5)) || perlRects.some((b) => schneidet(r, b, 7))) continue;
+            belegt.push(r); ok = true; break;
+          }
+          if (!ok) lab.style.display = "none";
+        }
+        // Kettenname: hinter der letzten Perle, sonst neben der äußersten sichtbaren Perle
+        const name = gewaehlt.querySelector(".ls-name");
+        if (name) {
+          const ng = name.parentNode, deg = Number(kosten[0]?.dataset.deg || 0);
+          name.style.fontSize = 17 / skala + "px"; name.style.display = "";
+          const xs = perlen.map((b) => Number((b.getAttribute("transform").match(/translate\(([-\d.]+)/) || [])[1])).filter((x) => !isNaN(x));
+          const kandidaten = [[xs[xs.length - 1] + BR + 26 / skala, 0]];
+          for (const x of xs.slice().reverse()) for (const dy of [-30, 30, -44, 44]) kandidaten.push([x, dy / skala]);
+          let gesetzt = false;
+          for (const [x, y] of kandidaten) {
+            ng.setAttribute("transform", `translate(${x} ${y}) rotate(${-deg})`);
+            const r = name.getBoundingClientRect();
+            if (!drin(r, 6) || verdeckt(r) || belegt.some((b) => schneidet(r, b, 4)) || perlRects.some((b) => schneidet(r, b, 4))) continue;
+            belegt.push(r); gesetzt = true; break;
+          }
+          if (!gesetzt) ng.setAttribute("transform", `translate(${kandidaten[0][0]} 0) rotate(${-deg})`);
+        }
+      });
+    }
+    // Zoom mit Rad und zwei Fingern, Verschieben mit einem Finger bzw. der Maus
+    const punkt = (e) => { const r = svg.getBoundingClientRect(), v = ansicht(); return [v.x + ((e.clientX - r.left) / r.width) * v.w, v.y + ((e.clientY - r.top) / r.height) * v.w]; };
+    const setzeAnsicht = (x, y, w) => { if (w >= G) Object.assign(A, { fx: 0, fy: 0, fw: 1 }); else Object.assign(A, { fx: x / G, fy: y / G, fw: w / G }); setView(); };
+    svg.addEventListener("wheel", (e) => {
+      if (!breite()) return;
+      e.preventDefault();
+      const v = ansicht(), [px, py] = punkt(e), f = e.deltaY < 0 ? 1 / 1.2 : 1.2;
+      const w = Math.min(G, Math.max(Math.min(G / 9, breite() / 2.4), v.w * f)), q = w / v.w;
+      setzeAnsicht(px - (px - v.x) * q, py - (py - v.y) * q, w);
+    }, { passive: false });
+    const zeiger = new Map();
+    let zug = null, kneifen = null;
+    const kneifStand = () => {
+      const a = [...zeiger.values()];
+      if (a.length !== 2) return null;
+      return { abstand: Math.max(1, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y)), mx: (a[0].x + a[1].x) / 2, my: (a[0].y + a[1].y) / 2 };
+    };
+    svg.addEventListener("pointerdown", (e) => {
+      zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const v = ansicht();
+      if (zeiger.size === 2) {
+        const st = kneifStand(), r = svg.getBoundingClientRect();
+        kneifen = { ...st, w: v.w, ax: v.x + ((st.mx - r.left) / r.width) * v.w, ay: v.y + ((st.my - r.top) / r.height) * v.w };
+        zug = null;
+      } else if (zeiger.size === 1 && v.w < G) zug = { id: e.pointerId, x: e.clientX, y: e.clientY, ax: v.x, ay: v.y, bewegt: false };
+    });
+    svg.addEventListener("pointermove", (e) => {
+      if (!zeiger.has(e.pointerId)) return;
+      zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (zeiger.size === 2 && kneifen) {
+        const st = kneifStand(), r = svg.getBoundingClientRect();
+        const w = Math.min(G, Math.max(Math.min(G / 9, breite() / 1.08), (kneifen.w * kneifen.abstand) / st.abstand));
+        setzeAnsicht(kneifen.ax - ((st.mx - r.left) / r.width) * w, kneifen.ay - ((st.my - r.top) / r.height) * w, w);
+        return;
+      }
+      if (!zug || zug.id !== e.pointerId) return;
+      const dx = e.clientX - zug.x, dy = e.clientY - zug.y;
+      if (!zug.bewegt && Math.hypot(dx, dy) < 6) return;
+      if (!zug.bewegt) { zug.bewegt = true; try { svg.setPointerCapture(e.pointerId); } catch (err) { /* nicht überall möglich */ } }
+      const f = ansicht().w / svg.getBoundingClientRect().width;
+      setzeAnsicht(zug.ax - dx * f, zug.ay - dy * f, ansicht().w);
+    });
+    const zeigerFertig = (e) => {
+      zeiger.delete(e.pointerId);
+      if (zug?.id === e.pointerId) zug = null;
+      if (zeiger.size < 2) kneifen = null;
+      if (zeiger.size === 1) { const [id, p] = [...zeiger.entries()][0], v = ansicht(); zug = { id, x: p.x, y: p.y, ax: v.x, ay: v.y, bewegt: false }; }
+    };
+    svg.addEventListener("pointerup", zeigerFertig);
+    svg.addEventListener("pointercancel", zeigerFertig);
+    box.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!fenster.hidden) { schliesseFenster(); e.preventDefault(); e.stopPropagation(); return; }
+        if (vollHuelle) { vollbild(false); e.preventDefault(); e.stopPropagation(); return; }
+        if (stufe === 3) { fokusBereich(A.nav || sek[0]?.b); e.preventDefault(); }
+        else if (stufe === 2) { A.nav = null; ganz(); e.preventDefault(); }
+      }
+    });
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(() => { if (!box.isConnected && ro.angezeigt) { ro.disconnect(); return; } ro.angezeigt = true; setView(); });
+      ro.observe(svg);
+    }
+
+    function zeichne() {
+      const sp = S.spiel;
+      fenster.hidden = true;
+      ketten = sternKetten();
+      const anzahlBereiche = new Set(ketten.map((k) => k.bereich)).size;
+      RS = Math.max(300, Math.round(((ketten.length + anzahlBereiche * LUECKE) * SLOT) / (Math.PI * 2)));
+      const RMAX = RS + 3 * STEP + LERN + 13 * STEP + 260;
+      G = RMAX * 2; M = RMAX;
+      sek = anordnen();
+      grund(RMAX);
+      gKetten.replaceChildren(...ketten.map(zeichneKette));
+      if (!kette(A.wahl)) A.wahl = (ketten.find((k) => k.gelernt && k.erreichbar) || ketten.find((k) => k.gelernt) || ketten[0])?.id ?? null;
+      kompassBauen();
+      const sperre = sperren().lernen;
+      hinweise.replaceChildren(
+        sperre ? h("div", { class: "sperre-hinweis warnung" }, sperre) : "",
+        // Das Startgeld zählt auf dem Bogen schon zum Gold, im Konto steht es aber erst nach dem Einkauf
+        einkaufLaeuft() && einkaufRest() > 0 ? h("div", { class: "sperre-hinweis warnung ls-startgeld-hinweis" },
+          h("p", {}, `Das Startgeld (${geld(einkaufRest())}) steht noch nicht im Konto, weil der Einkauf der Startausrüstung läuft. Darum rechnet der Stern mit ${fmt(sp.gold)} GS.`),
+          h("button", { type: "button", class: "klein-knopf", onclick: () => frage("Einkauf abschließen?", `${geld(einkaufRest())} Startgeld gehen ins Konto; die Startausrüstung lässt sich danach nicht mehr ändern.`, "Ja, abschließen", () => { einkaufAbschliessen(); zeichne(); }) }, "Einkauf jetzt abschließen")) : "");
+      setView();
+    }
     zeichne();
+    // für Tests und Tastatur: Kette in Stufe III zeigen, Perle öffnen
+    box.lernstern = { fokusKette, fokusBereich, perleWaehlen, ganz, stufe: () => stufe, vollbild };
     if (extern) { const beobachter = () => (box.isConnected ? zeichne() : baumBeobachter.delete(beobachter)); baumBeobachter.add(beobachter); }
     return box;
   }
-  // Fußzeile der kompakten Ansicht: was fehlt und warum, mit Sprung in den ganzen Baum
-  function baumAusgeblendet(alle, sp, ganz) {
-    const lernbar = alle.filter((z) => z.erreichbar > 0 && !z.gesperrt).length;
-    const gelerntOhne = alle.filter((z) => z.gelernt && !z.erreichbar).length;
-    const teuer = alle.filter((z) => !z.gelernt && !z.gesperrt && !z.erreichbar).length;
-    const gesperrt = alle.filter((z) => z.gesperrt).length;
-    const teile = [gelerntOhne ? `${gelerntOhne} gelernte ohne bezahlbare nächste Stufe` : null, teuer ? `${teuer} neue, für die EP oder Gold noch nicht reichen` : null, gesperrt ? `${gesperrt} für diesen Charakter gesperrte` : null].filter(Boolean);
-    return h("div", { class: "lb-ausgeblendet" },
-      lernbar ? null : h("p", {}, h("strong", {}, `Mit ${fmt(sp.ep)} EP und ${fmt(sp.gold)} GS ist gerade nichts lernbar.`)),
-      teile.length ? h("p", {}, `Ausgeblendet: ${teile.join(", ")}. Gold statt EP ist schon eingerechnet; Belohnungen und Spruchrollen gehen über den ersten zu teuren Knoten im ganzen Baum.`) : null,
-      h("button", { type: "button", class: "klein-knopf", onclick: ganz }, "Ganzen Baum zeigen"));
+  // ---------------------------------------------------------------- Lern-Wizard (Handy)
+  // Auf dem Handy ist der Lernstern zu unübersichtlich; dort wird stattdessen in drei Schritten gelernt:
+  // Vorbereitung (Konto und Praxispunkte), Auswahl (Liste nach Bereichen mit Suche) und Lernjournal.
+  // Gelernt wird über den Lernkorb: Vormerken zieht sofort vom Konto ab, die Auswahl rechnet gegen den
+  // Rest; „Lernen abschließen“ bucht alles. Kosten, Sperren und Lernfenster kommen aus dem Stern
+  // (sternKetten), der Wizard ist nur eine andere Darstellung.
+  // Die Ansicht gehört zur Sitzung und übersteht das Neuzeichnen nach einer Buchung.
+  const wizardAnsicht = { schritt: "start", reiter: "steigern", suche: "", bereich: "", bezahlbar: true, kette: null, seit: null, meldung: null, papier: null, papierFehler: null };
+  const WIZARD_SCHRITTE = [["start", "Vorbereitung"], ["auswahl", "Auswahl"], ["journal", "Lernjournal"]];
+  const wizardBeschreibungen = new Map();   // Kodex-Text je Kette, nur einmal geladen
+  // Nächster sinnvoller Lernschritt einer Kette: bei Gelerntem die nächste Stufe, sonst der Lernknoten,
+  // bei Zaubern die erste Spruchstufe, in der es noch etwas zu lernen gibt (bezahlbar vor zu teuer)
+  function wizardNaechster(z) {
+    if (z.zauber) return z.knoten.find((k) => ["lernbar", "gold"].includes(k.art)) || z.knoten.find((k) => k.aktion) || null;
+    if (!z.gelernt) return z.knoten[0];
+    return z.knoten.find((k) => k.wert > z.wert && ["lernbar", "gold", "teuer"].includes(k.art)) || null;
   }
-  function ansichtBaum() {
+  const wizardBezahlbar = (k) => !!k && ["lernbar", "gold"].includes(k.art);
+  function lernwizard(extern = false, wopt = {}) {
+    const A = wizardAnsicht;
+    if (A.seit === null) A.seit = new Date().toISOString();
+    const box = h("div", { class: "lw" });
+    const nachOben = () => { const c = box.closest(".ma-scroll, .ma-inhalt, .window-content"); if (c) c.scrollTop = 0; else box.scrollIntoView?.({ block: "start" }); };
+    const gehe = (schritt) => {
+      if (A.schritt === "start" && schritt !== "start") { A.papier = null; A.papierFehler = null; } // nicht übernommene Eingaben verwerfen
+      A.schritt = schritt; A.kette = null; A.meldung = null; zeichne(); nachOben();
+    };
+    const zelle = (titel, wert, klein) => h("div", { class: "lw-zelle" }, h("span", {}, titel), h("strong", {}, wert), h("small", {}, klein));
+    const ppSumme = () => ppSummeVon(S.spiel);
+    const vorgemerkt = () => (korb ? korb.eintraege : []);
+    // mit Vorgemerktem: was übrig bleibt, darunter der Stand vorher
+    const kontoZeile = () => {
+      const b = vorgemerkt().length ? korb.basis : null;
+      return h("div", { class: "lw-konto" + (b ? " mit-korb" : "") },
+        zelle("Erfahrung", fmt(S.spiel.ep), b ? `von ${fmt(b.ep)} EP` : "EP verfügbar"),
+        zelle("Vermögen", fmt(S.spiel.gold), b ? `von ${fmt(b.gold)} GS` : "GS verfügbar"),
+        zelle("Praxis", fmt(ppSumme()), b ? `von ${fmt(ppSummeVon(b))} PP` : "PP gesamt"));
+    };
+    const journalEintraege = () => (korb ? korb.basis : S.spiel).protokoll.filter((e) => e.zeit && e.zeit >= A.seit);
+    // Lernfenster aus dem Wizard: was dort gebucht würde, kommt in den Korb
+    const imKorb = (aktion) => () => { korbOeffnen(); aktion(); };
+    const kopfText = {
+      start: ["Schritt 1 · Vorbereitung", "Stand vom Papierbogen", "Übertrage Erfahrungspunkte, Gold und Praxispunkte von deinem Papierbogen."],
+      auswahl: ["Schritt 2 · Auswahl", "Was möchtest du lernen?", null],
+      journal: ["Schritt 3 · Lernjournal", "Deine Entwicklung", "Vorgemerktes ist schon vom Konto abgezogen und lässt sich wieder entfernen. Gebucht wird es erst mit „Lernen abschließen“."],
+    };
+
+    function kopf() {
+      const [ober, titel, text] = kopfText[A.schritt];
+      const kl = klasse();
+      return h("header", { class: "lw-kopf" },
+        h("nav", { class: "lw-schritte", "aria-label": "Schritte" }, WIZARD_SCHRITTE.map(([id, t], i) =>
+          h("button", { type: "button", class: A.schritt === id ? "aktiv" : null, title: t, "aria-label": `Schritt ${i + 1}: ${t}`, "aria-current": A.schritt === id ? "step" : null, "data-schritt": id, onclick: () => gehe(id) },
+            h("b", {}, String(i + 1)), h("span", {}, " " + t)))),
+        h("div", { class: "lw-ober" }, ober),
+        h("h2", {}, titel),
+        h("p", { class: "lw-unter" }, text || [kl ? kl.name : null, S.rasse, `Grad ${aktGrad()}`].filter(Boolean).join(" · ")));
+    }
+
+    // Schritt 1: Stand vom Papierbogen übernehmen. Am Tisch führt der Spieler EP, Gold und Praxispunkte auf Papier;
+    // er trägt sie hier selbst ein (anders als im Werkzeug, wo das nur die Spielleitung darf). Übernommen wird
+    // erst mit „Fertigkeiten ansehen“, als eine Buchung im Protokoll (für die Spielleitung sichtbar, rückgängig zu
+    // machen). Angezeigt wird der Stand ohne Vorgemerktes: Der Papierbogen ist ja noch nicht geändert.
+    function papierStand() {
+      const b = korb ? korb.basis : S.spiel;
+      return { ep: b.ep || 0, gold: b.gold || 0, pp: Object.fromEntries(Object.entries(b.pp || {}).filter(([, n]) => n > 0)) };
+    }
+    function ppZiele() {
+      const ziele = mitBasis(gelernteListe).map((g) => ({ key: g.key, titel: lernAnzeige(g.titel) }));
+      if (kannZaubern()) for (const gr of Object.keys(L.zauberKosten[S.klasse] || {})) ziele.push({ key: "Z:" + gr, titel: "Zaubern: " + gr });
+      return ziele.sort((x, y) => x.titel.localeCompare(y.titel, "de"));
+    }
+    function papierUebernehmen() {
+      const p = A.papier, alt = papierStand();
+      if (!p) return true;
+      const fehler = [];
+      if (!Number.isInteger(p.ep) || p.ep < 0) fehler.push("EP als ganze Zahl ab 0");
+      if (!Number.isFinite(p.gold) || p.gold < 0) fehler.push("Gold ab 0");
+      if (Object.values(p.pp).some((n) => !Number.isInteger(n) || n < 0)) fehler.push("Praxispunkte als ganze Zahlen ab 0");
+      if (fehler.length) { A.papierFehler = `Bitte prüfen: ${fehler.join(", ")}.`; return false; }
+      const namen = Object.fromEntries(ppZiele().map((z) => [z.key, z.titel]));
+      const teile = [];
+      if (p.ep !== alt.ep) teile.push(`EP ${fmt(alt.ep)} → ${fmt(p.ep)}`);
+      if (p.gold !== alt.gold) teile.push(`GS ${fmt(alt.gold)} → ${fmt(p.gold)}`);
+      for (const k of new Set([...Object.keys(alt.pp), ...Object.keys(p.pp)])) {
+        if ((alt.pp[k] || 0) !== (p.pp[k] || 0)) teile.push(`PP ${namen[k] || k} ${alt.pp[k] || 0} → ${p.pp[k] || 0}`);
+      }
+      A.papier = null; A.papierFehler = null;
+      if (!teile.length) return true;
+      buchen(`Vom Papierbogen übernommen: ${teile.join(", ")}`, (s) => {
+        s.ep = p.ep; s.gold = p.gold;
+        for (const k of Object.keys(s.pp)) if (!(k in p.pp)) delete s.pp[k];
+        for (const [k, n] of Object.entries(p.pp)) { if (n) s.pp[k] = n; else delete s.pp[k]; }
+      });
+      return true;
+    }
+    function start() {
+      const kl = klasse();
+      const sperre = sperren().lernen;
+      if (!A.papier) A.papier = papierStand();
+      const p = A.papier;
+      const ziele = ppZiele(), namen = Object.fromEntries(ziele.map((z) => [z.key, z.titel]));
+      const zahlFeld = (titel, wert, setzen, attrs = {}) => h("label", { class: "lw-feld" }, h("span", {}, titel),
+        h("input", Object.assign({ type: "number", inputmode: "numeric", min: 0, value: String(wert), disabled: !!sperre,
+          oninput: (ev) => { setzen(ev.target.value === "" ? NaN : Number(ev.target.value)); } }, attrs)));
+      const ppEintraege = Object.entries(p.pp).sort((x, y) => (namen[x[0]] || x[0]).localeCompare(namen[y[0]] || y[0], "de"));
+      const auswahlPP = h("select", { "aria-label": "Fertigkeit für Praxispunkte", disabled: !!sperre },
+        h("option", { value: "" }, "Fertigkeit wählen …"), ziele.filter((z) => !(z.key in p.pp)).map((z) => h("option", { value: z.key }, z.titel)));
+      const mengePP = h("input", { type: "number", inputmode: "numeric", min: 1, value: "1", "aria-label": "Praxispunkte", disabled: !!sperre });
+      return h("div", { class: "lw-inhalt" },
+        h("section", { class: "lw-tafel" },
+          h("div", { class: "lw-ober" }, "Dein Charakter"),
+          h("div", { class: "lw-held" }, h("strong", {}, S.name || "Unbenannt"), h("small", {}, [kl ? kl.name : null, S.rasse, `Grad ${aktGrad()}`].filter(Boolean).join(" · "))),
+          h("div", { class: "lw-felder" },
+            zahlFeld("Erfahrungspunkte", p.ep, (v) => { p.ep = v; }, { step: 1, "data-lw-feld": "ep" }),
+            zahlFeld("Gold (GS)", p.gold, (v) => { p.gold = v; }, { step: "any", inputmode: "decimal", "data-lw-feld": "gold" }))),
+        h("section", { class: "lw-tafel" },
+          h("div", { class: "lw-zeilenkopf" }, h("h3", {}, "Praxispunkte"), h("span", { class: "lw-pille" }, `${fmt(summe(Object.values(p.pp).filter((n) => n > 0)))} PP`)),
+          ppEintraege.length ? h("ul", { class: "lw-ppliste" }, ppEintraege.map(([k, n]) => h("li", {},
+            h("span", {}, namen[k] || k),
+            h("input", { type: "number", inputmode: "numeric", min: 0, value: String(n), class: "lw-pp-zahl", "aria-label": `Praxispunkte ${namen[k] || k}`, "data-lw-pp": k, disabled: !!sperre,
+              oninput: (ev) => { p.pp[k] = ev.target.value === "" ? NaN : Number(ev.target.value); } }),
+            h("button", { type: "button", class: "lw-entfernen", "aria-label": `Praxispunkte ${namen[k] || k} entfernen`, disabled: !!sperre, onclick: () => { delete p.pp[k]; zeichne(); } }, "×"))))
+            : h("p", { class: "lw-hinweis" }, "Keine Praxispunkte eingetragen."),
+          sperre ? null : h("div", { class: "lw-pp-neu" }, auswahlPP, mengePP,
+            h("button", { type: "button", class: "lw-zweit", "data-lw": "pp-dazu", onclick: () => {
+              const k = auswahlPP.value, n = Number(mengePP.value);
+              if (!k || !Number.isInteger(n) || n < 1) return;
+              p.pp[k] = n; zeichne();
+            } }, "+ Eintragen")),
+          h("p", { class: "lw-hinweis" }, "Praxispunkte gelten nur für ihre Fertigkeit bzw. Zaubergruppe und werden beim Steigern zuerst verrechnet (Kodex S. 152).")),
+        A.papierFehler ? h("p", { class: "lw-status fehler", role: "alert" }, A.papierFehler) : null,
+        h("p", { class: "lw-hinweis" }, "Mit „Fertigkeiten ansehen“ werden die Werte übernommen und im Protokoll vermerkt; die Spielleitung sieht die Änderung."),
+        h("button", { type: "button", class: "lw-cta", "data-lw": "weiter", onclick: () => { if (papierUebernehmen()) gehe("auswahl"); else zeichne(); } }, "Fertigkeiten ansehen →"));
+    }
+
+    function auswahl(alle) {
+      const hatZauber = alle.some((z) => z.zauber);
+      if (A.reiter === "zauber" && !hatZauber) A.reiter = "steigern";
+      const imReiter = alle.filter((z) => (A.reiter === "zauber" ? z.zauber : !z.zauber && (A.reiter === "steigern") === z.gelernt));
+      const bereiche = STERN_BEREICHE.filter((b) => imReiter.some((z) => z.bereich === b));
+      if (A.bereich && !bereiche.includes(A.bereich)) A.bereich = "";
+      const liste = h("div", { class: "lw-liste" });
+      const zaehler = h("div", { class: "lw-zaehler", role: "status" });
+      const fuellen = () => {
+        const q = A.suche.trim().toLocaleLowerCase("de");
+        const treffer = imReiter
+          .filter((z) => !A.bereich || z.bereich === A.bereich)
+          .filter((z) => !q || lernAnzeige(z.titel).toLocaleLowerCase("de").includes(q))
+          .map((z) => ({ z, k: wizardNaechster(z) }))
+          .filter(({ k }) => !A.bezahlbar || wizardBezahlbar(k));
+        zaehler.textContent = `${treffer.length} ${treffer.length === 1 ? "Eintrag" : "Einträge"}`;
+        if (!treffer.length) {
+          liste.replaceChildren(h("div", { class: "lw-leer" }, h("b", {}, "Keine Treffer"),
+            A.bezahlbar ? "Mit den verfügbaren EP und GS ist hier gerade nichts lernbar. „Nur bezahlbare“ ausschalten zeigt alles." : "Anderen Bereich wählen oder anders suchen."));
+          return;
+        }
+        liste.replaceChildren(...STERN_BEREICHE.filter((b) => treffer.some((t) => t.z.bereich === b)).flatMap((b) => {
+          const hier = treffer.filter((t) => t.z.bereich === b).sort((x, y) => lernAnzeige(x.z.titel).localeCompare(lernAnzeige(y.z.titel), "de"));
+          return [h("div", { class: "lw-gruppe" }, h("h3", {}, b), h("span", {}, String(hier.length))), ...hier.map(karteFuer)];
+        }));
+      };
+      const karteFuer = ({ z, k }) => {
+        const ok = wizardBezahlbar(k);
+        const stufe = z.zauber ? (k ? `Stufe ${k.wert}` : "alle bekannt") : !z.gelernt ? `Neu · ${vz(k.wert)}` : k ? `${vz(z.wert)} → ${vz(k.wert)}` : `${vz(z.wert)} · Höchstwert`;
+        const meta = [z.zauber ? `${z.ep} EP je LE` : z.waffe ? "Waffe" : z.le ? `Leiteigenschaft ${z.le}` : null, k ? k.aufwand : null, z.ppV ? `${z.ppV} PP verfügbar` : null].filter(Boolean).join(" · ");
+        const tag = !k ? "Nichts mehr zu lernen" : k.art === "gold" ? "Mit Gold statt EP" : ok ? "Jetzt möglich" : k.art === "gesperrt" ? "Nicht lernbar" : "EP oder Gold reichen nicht";
+        return h("button", { type: "button", class: "lw-karte" + (ok ? "" : " aus"), "data-kette": z.id, onclick: () => { A.kette = z.id; zeichne(); } },
+          h("span", { class: "lw-karte-text" }, h("span", { class: "lw-karte-name" }, lernAnzeige(z.titel)), h("span", { class: "lw-karte-meta" }, meta),
+            h("span", { class: "lw-tag" + (ok ? "" : " sperre") }, tag)),
+          h("span", { class: "lw-karte-seite" }, h("strong", {}, stufe), k ? h("small", {}, `${fmt(k.ep)} EP · ${fmt(k.gold)} GS`) : null));
+      };
+      const reiter = [["steigern", "↑ Steigern"], ["neu", "＋ Neu lernen"]].concat(hatZauber ? [["zauber", "✦ Zauber"]] : []);
+      fuellen();
+      return h("div", { class: "lw-inhalt" },
+        kontoZeile(),
+        h("div", { class: "lw-reiter", role: "tablist" }, reiter.map(([id, t]) =>
+          h("button", { type: "button", role: "tab", class: A.reiter === id ? "aktiv" : null, "aria-selected": String(A.reiter === id), "data-lw-reiter": id, onclick: () => { A.reiter = id; zeichne(); } }, t))),
+        h("input", { type: "search", class: "lw-suche", placeholder: "Suchen …", "aria-label": "Suchen", value: A.suche, oninput: (ev) => { A.suche = ev.target.value; fuellen(); } }),
+        h("div", { class: "lw-filter" },
+          h("select", { "aria-label": "Bereich", onchange: (ev) => { A.bereich = ev.target.value; fuellen(); } },
+            h("option", { value: "" }, "Alle Bereiche"), bereiche.map((b) => h("option", { value: b, selected: A.bereich === b }, b))),
+          h("label", { class: "lw-schalter" }, h("input", { type: "checkbox", checked: A.bezahlbar, onchange: (ev) => { A.bezahlbar = ev.target.checked; fuellen(); } }), " Nur bezahlbare")),
+        zaehler, liste);
+    }
+
+    // Blatt von unten mit allen Stufen einer Kette; „Lernen“ öffnet dieselbe Rückfrage wie die Perle im Stern
+    function blatt(alle) {
+      const z = alle.find((x) => x.id === A.kette);
+      if (!z) { A.kette = null; return null; }
+      const sperre = sperren().lernen;
+      const zu = () => { A.kette = null; zeichne(); };
+      const stufen = z.zauber ? z.knoten : z.gelernt ? z.knoten.filter((k) => k.wert > z.wert) : z.knoten;
+      if (!z.zauber && !wizardBeschreibungen.has(z.id)) wizardBeschreibungen.set(z.id, fertigkeitBeschreibung(z.lname, z.waffe));
+      const beschr = z.zauber ? null : wizardBeschreibungen.get(z.id);
+      const zeile = (k) => {
+        const kann = !!k.aktion && !sperre && k.art !== "spaeter";
+        const text = String(k.titel).replace(/^[+–\d]+:\s*/, "");
+        return h("li", { class: "lw-stufe lw-" + k.art, "data-wert": k.wert },
+          h("span", { class: "lw-stufe-wert" }, z.zauber ? `St. ${k.wert}` : vz(k.wert)),
+          h("span", { class: "lw-stufe-text" }, z.zauber ? `${k.zahl} bekannt · ${text.replace(/^Spruchstufe \d+:\s*[^;]*;\s*/, "")}` : text),
+          kann ? h("button", { type: "button", class: "lw-lernen", onclick: imKorb(k.aktion) }, z.zauber ? "Wählen" : "Vormerken") : null);
+      };
+      return h("div", { class: "lw-blatt-grund", onclick: (ev) => { if (ev.target === ev.currentTarget) zu(); } },
+        h("article", { class: "lw-blatt", role: "dialog", "aria-modal": "true", "aria-label": lernAnzeige(z.titel) },
+          h("button", { type: "button", class: "lw-zu", "aria-label": "Schließen", onclick: zu }, "×"),
+          h("div", { class: "lw-ober" }, z.zauber ? "Zauber lernen" : z.gelernt ? "Fertigkeit steigern" : "Neu lernen"),
+          h("h3", {}, lernAnzeige(z.titel)),
+          h("p", { class: "lw-unter" }, [z.bereich, z.le ? `Leiteigenschaft ${z.le}` : null, `${z.ep} EP je ${z.zauber ? "LE" : "TE"}`, z.gelernt && !z.zauber ? `aktuell ${vz(z.wert)}` : null, z.ppV ? `${z.ppV} PP verfügbar` : null].filter(Boolean).join(" · ")),
+          beschr ? h("details", { class: "lw-beschreibung" }, h("summary", {}, "Was kann ich damit?"), beschr) : null,
+          sperre ? h("p", { class: "lw-status fehler" }, sperre) : z.grund ? h("p", { class: "lw-status" }, `Hinweis: ${z.grund}.`) : null,
+          stufen.length ? h("ol", { class: "lw-stufen" }, stufen.map(zeile)) : h("p", { class: "lw-hinweis" }, "Höchstwert erreicht."),
+          h("p", { class: "lw-hinweis" }, z.zauber ? "Im nächsten Fenster wählst du den Spruch, Praxispunkte und Gold statt EP; „Vormerken“ legt ihn ins Lernjournal."
+            : "„Vormerken“ legt die Stufe ins Lernjournal und zieht die Kosten gleich vom Konto ab. Praxispunkte sind eingerechnet; Gold statt EP und Belohnung gibt es unter „Genauer einstellen“."),
+          h("div", { class: "lw-knoepfe" },
+            z.dialog && !sperre ? h("button", { type: "button", class: "lw-zweit", onclick: imKorb(z.dialog) }, z.zauber ? "Zauber lernen …" : "Genauer einstellen …") : null,
+            h("button", { type: "button", class: "lw-zweit", onclick: zu }, "Schließen"))));
+    }
+
+    function journal() {
+      const korbListe = vorgemerkt();
+      const gebucht = journalEintraege();
+      const letzte = (korb ? korb.basis : S.spiel).protokoll[0];
+      const sperre = sperren().lernen;
+      const kosten = (e) => [e.pp ? `${fmt(e.pp)} PP` : null, `${fmt(e.ep)} EP`, `${fmt(e.gold)} GS`].filter(Boolean).join(" · ");
+      const entfernen = (i) => {
+        const mit = korbAbhaengige(i);
+        if (!mit.length) { korbEntfernen(i); return; }
+        frage("Vormerkung entfernen?", `${korb.eintraege[i].text}. Damit fällt auch weg, was darauf aufbaut: ${mit.map((e) => e.text).join("; ")}.`, "Entfernen", () => korbEntfernen(i));
+      };
+      const summeKorb = korbListe.reduce((a, e) => ({ ep: a.ep + e.ep, gold: a.gold + e.gold, pp: a.pp + e.pp }), { ep: 0, gold: 0, pp: 0 });
+      return h("div", { class: "lw-inhalt" },
+        kontoZeile(),
+        A.meldung ? h("p", { class: "lw-status gut", role: "status" }, A.meldung) : null,
+        korbListe.length ? h("section", { class: "lw-tafel" },
+          h("div", { class: "lw-zeilenkopf" }, h("h3", {}, "Vorgemerkt"), h("span", { class: "lw-pille" }, `${korbListe.length} ${korbListe.length === 1 ? "Schritt" : "Schritte"}`)),
+          h("ol", { class: "lw-korb" }, korbListe.map((e, i) => h("li", {},
+            h("div", {}, h("b", {}, e.text.replace(/ – .*$/, "")), h("small", {}, kosten(e))),
+            h("button", { type: "button", class: "lw-entfernen", "aria-label": `${e.text} entfernen`, "data-lw-entfernen": i, onclick: () => entfernen(i) }, "×")))),
+          h("div", { class: "lw-summe" }, h("span", {}, "Zusammen"), h("strong", {}, kosten(summeKorb))))
+          : h("div", { class: "lw-leer" }, h("b", {}, "Noch nichts vorgemerkt."), "Wähle in der Auswahl eine Fertigkeit, eine Waffe oder einen Zauber."),
+        korbListe.length ? h("button", { type: "button", class: "lw-cta", "data-lw": "abschliessen", disabled: !!sperre, onclick: () => {
+          const n = korbAbschliessen();
+          A.meldung = `${n} ${n === 1 ? "Lernschritt" : "Lernschritte"} gebucht.`;
+          zeichne();
+        } }, "Lernen abschließen") : null,
+        h("button", { type: "button", class: korbListe.length ? "lw-zweit breit" : "lw-cta", onclick: () => gehe("auswahl") }, korbListe.length ? "Weitere auswählen" : "Zur Auswahl"),
+        korbListe.length ? h("button", { type: "button", class: "lw-zweit breit", "data-lw": "verwerfen", onclick: () => frage("Alles verwerfen?", "Die vorgemerkten Lernschritte werden entfernt, EP, Gold und Praxispunkte stehen wieder zur Verfügung.", "Verwerfen", () => { korbVerwerfen(); }) }, "Alles verwerfen") : null,
+        gebucht.length ? h("section", { class: "lw-tafel" },
+          h("div", { class: "lw-zeilenkopf" }, h("h3", {}, "Gebucht seit dem Öffnen"), h("span", { class: "lw-pille" }, String(gebucht.length))),
+          h("ol", { class: "lw-journal" }, gebucht.map((e) => h("li", {}, h("span", {}, e.text),
+            h("small", {}, new Date(e.zeit).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })),
+            e === letzte ? h("button", { type: "button", class: "lw-zweit klein", "data-lw": "rueckgaengig", onclick: rueckgaengig }, "Rückgängig") : null)))) : null,
+        typeof wopt.beenden === "function" ? h("button", { type: "button", class: "lw-zweit breit", "data-lw": "beenden", onclick: beenden }, "Lernen beenden") : null);
+    }
+
+    // Beenden mit Vorgemerktem: erst abschließen oder verwerfen
+    function beenden() {
+      if (!vorgemerkt().length) { wopt.beenden(); return; }
+      fenster("Lernen beenden", (zu) => [h("p", {}, `${vorgemerkt().length} Lernschritte sind vorgemerkt, aber noch nicht gebucht.`),
+        h("div", { class: "knopfreihe" },
+          h("button", { type: "button", class: "haupt", disabled: !!sperren().lernen, onclick: () => { zu(); korbAbschliessen(); wopt.beenden(); } }, "Abschließen und beenden"),
+          h("button", { type: "button", onclick: () => { zu(); korbVerwerfen(); wopt.beenden(); } }, "Verwerfen und beenden"),
+          h("button", { type: "button", onclick: zu }, "Abbrechen"))]);
+    }
+
+    function fuss() {
+      if (A.schritt === "start") return null;
+      const n = vorgemerkt().length;
+      return h("footer", { class: "lw-fuss" },
+        h("div", {}, h("small", {}, "Vorgemerkt"), h("strong", {}, String(n))),
+        A.schritt === "auswahl" ? h("button", { type: "button", class: "lw-cta", onclick: () => gehe("journal") }, "Lernjournal →")
+          : h("button", { type: "button", class: "lw-cta", onclick: () => gehe("auswahl") }, "← Auswahl"));
+    }
+
+    function zeichne() {
+      if (!klasse()) { box.replaceChildren(info("Zuerst in der Erschaffung einen Abenteurertyp wählen.")); return; }
+      const alle = sternKetten();
+      const sperre = sperren().lernen;
+      box.replaceChildren(...[kopf(),
+        sperre ? h("div", { class: "sperre-hinweis warnung" }, sperre) : null,
+        A.schritt === "start" ? start() : A.schritt === "journal" ? journal() : auswahl(alle),
+        fuss(),
+        A.kette ? blatt(alle) : null].filter(Boolean));
+    }
+    zeichne();
+    box.lernwizard = { gehe, ansicht: A, korb: () => vorgemerkt().map((e) => ({ text: e.text, ep: e.ep, gold: e.gold, pp: e.pp })) };
+    if (extern) { const beobachter = () => (box.isConnected ? zeichne() : baumBeobachter.delete(beobachter)); baumBeobachter.add(beobachter); }
+    return box;
+  }
+  function ansichtStern() {
     return [kontoKacheln(),
-      info("Die Lerntabelle als Baum. „Jetzt lernbar“ zeigt nur Zweige mit bezahlbaren Stufen, „Ganzer Baum“ alle Stufen bis zum Höchstwert. Ein Klick auf einen leuchtenden Knoten fragt nach und bucht."),
-      lernbaum()];
+      info("Jede Fertigkeit, Waffe und Zaubergruppe ist eine Perlenkette vom Startwert bis zum Höchstwert; je weiter außen sie beginnt, desto teurer ist sie. Heranzoomen bis zu den Kosten, dann eine Perle antippen: Das Lernfenster fragt nach und bucht."),
+      lernstern()];
   }
   function renderLernen(id) {
     if (!klasse()) return [info("Zuerst in der Erschaffung einen Abenteurertyp wählen.")];
-    return id === "konto" ? ansichtKonto() : id === "fert" ? ansichtFert(false) : id === "waffen" ? ansichtFert(true)
-      : id === "zauber" ? ansichtZauber() : id === "baum" ? ansichtBaum() : ansichtProtokoll();
+    return id === "konto" ? ansichtKonto() : id === "stern" ? ansichtStern() : ansichtProtokoll();
   }
 
   // ---------------------------------------------------------------- Rahmen
@@ -2749,7 +3382,8 @@
     const lernListe = TISCH ? [] : lernAnsichten.filter((a) => !a.nur || a.nur());
     if (TISCH) S.ansicht = null;
     // frühere eigene Ansicht „Lernliste“: jetzt der Schalter „Jetzt lernbar“ in den Fertigkeiten
-    if (S.ansicht === "tabellen") { S.ansicht = "fert"; S.lernFilter = "lernbar"; }
+    // frühere Lernlisten und der Lernbaum: jetzt der Lernstern (in Foundry im Reiter „Entwicklung“)
+    if (["tabellen", "fert", "waffen", "zauber", "baum"].includes(S.ansicht)) { S.ansicht = FOUNDRY ? "konto" : "stern"; delete S.lernFilter; }
     if (S.ansicht && !lernListe.some((a) => a.id === S.ansicht)) S.ansicht = "konto";
     S.besucht = S.besucht || {};
     if (!S.ansicht) S.besucht[akt.id] = true;
@@ -2844,7 +3478,8 @@
       h("main", { class: "cmt-inhalt" })),
   ].filter(Boolean));
   neuZeichnen();
-  return { neuZeichnen, zustand: () => S, auswertung, lernbaum: () => lernbaum(true) };
+  return { neuZeichnen, zustand: zustandOhneKorb, auswertung: () => mitBasis(auswertung), lernstern: () => lernstern(true), lernwizard: (o) => lernwizard(true, o),
+    korb: { anzahl: () => (korb ? korb.eintraege.length : 0), offen: () => !!korb, abschliessen: korbAbschliessen, verwerfen: korbVerwerfen, neueBasis: korbNeueBasis } };
   }
 
   // ---------------------------------------------------------------- Charakter-Code

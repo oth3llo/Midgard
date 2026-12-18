@@ -1,4 +1,4 @@
-// Eigene Grafiken des Systems (Ordner bilder/). Welche Dateien vorhanden sind, schreibt foundry/bauen.py
+// Eigene Grafiken des Systems (Ordner bilder/). Welche Dateien vorhanden sind, schreibt system/foundry/bauen.py
 // nach module/bilder-liste.mjs; fehlt eine Datei, greift der Ersatz (Farbverlauf, Foundry-Symbol).
 // Jede Datei wird als CSS-Variable am body bereitgestellt: „themen/glut.webp“ → --bild-themen-glut.
 import LISTE from "./bilder-liste.mjs";

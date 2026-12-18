@@ -6,8 +6,8 @@
 // (ergaenzt) stehen in der Mitte ihrer Städte.
 // Beschreibungen: eigene Zusammenfassungen aus „Die Welt“ und „Der Kodex“, Lücken aus dem Midgard-Wiki. Sie stehen
 // NICHT lesbar im System: weltkarte-texte.mjs enthält sie verschlüsselt, den Schlüssel liefert erst das eigene PDF von
-// „Die Welt“ beim Import (weltkarte-schluessel.mjs). Die lesbare Quelle liegt in foundry/weltkarte_texte.json außerhalb
-// des Pakets; neu verschlüsseln mit node foundry/weltkarte_verschluesseln.mjs. Die Fundstelle steht je Eintrag in "quelle".
+// „Die Welt“ beim Import (weltkarte-schluessel.mjs). Die lesbare Quelle liegt in system/foundry/weltkarte_texte.json außerhalb
+// des Pakets; neu verschlüsseln mit node system/foundry/weltkarte_verschluesseln.mjs. Die Fundstelle steht je Eintrag in "quelle".
 //
 // Felder: id, name, typ (meer, insel, region, landschaft, fluss, ort, zusatz), x, y, drehung (Grad),
 // anzeige (Zeilenumbrüche mit "|"), art (Zeile unter dem Namen), ergaenzt, quelle.

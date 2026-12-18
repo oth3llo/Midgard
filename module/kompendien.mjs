@@ -56,6 +56,15 @@ async function packHolen(kat, ziel) {
   return pack;
 }
 
+/** Legt ein Kompendium der Welt im Ordner „Midgard 5“ an, falls es fehlt (Sperre bleibt dem Aufrufer überlassen). */
+export async function weltPackHolen(name, label, type) {
+  let pack = game.packs.get(`world.${name}`);
+  if (!pack) pack = await Sammlung().createCompendium({ name, label, type });
+  const ziel = await ordner();
+  if (ziel && pack.folder?.id !== ziel.id && typeof pack.setFolder === "function") await pack.setFolder(ziel).catch(() => {});
+  return pack;
+}
+
 /** Journal-Kompendium für die Regeltexte (gefüllt durch den PDF-Import). */
 async function regelPackHolen() {
   let pack = game.packs.get("world.midgard-regeln");

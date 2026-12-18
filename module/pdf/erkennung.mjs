@@ -50,6 +50,19 @@ export function buchErkennen(zeilen, seiten) {
   return { buch: eindeutig ? beste[0] : null, treffer: beste[1].treffer, gesamt: MERKMALE[beste[0]].length, fehlend: beste[1].fehlend, bewertung };
 }
 
+/**
+ * Tabellensammlungen des Verlags („Tabellen, Lern- und Trainingslisten, Lerntabellen – aus dem Mysterium“ bzw.
+ * „– aus Kodex und Arkanum –“): kein Buch, sondern Auszüge daraus. Ihre Lernkosten stecken schon im System
+ * (daten/lernkosten.js); Zauber und Regeltexte kommen aus dem Buch selbst. Ergebnis: Herkunft laut Titelblatt
+ * (z. B. „dem Mysterium“) oder null.
+ */
+export function tabellensammlungErkennen(zeilen) {
+  const anfang = norm(zeilen.filter((z) => z.seite === 1).slice(0, 12).map((z) => z.text).join(" "));
+  if (!/tabellen lern und trainingslisten/.test(anfang)) return null;
+  const m = anfang.match(/lerntabellen aus (.+?)(?: tabelle|$)/);
+  return m ? m[1].trim() : "";
+}
+
 /** Fingerabdruck der Ausgabe: Seitenzahl und Folge der großen Überschriften (unabhängig von Datei und Metadaten). */
 export function ausgabeFingerabdruck(zeilen, seiten) {
   const folge = zeilen.filter((z) => z.groesse >= 24 && z.text.length > 2).map((z) => norm(z.text)).join("|");

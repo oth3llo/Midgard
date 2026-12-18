@@ -10,6 +10,8 @@ import { erfolgswurf, pruefwurf, nachricht, esc } from "./wuerfe.mjs";
 import { angreifen } from "./kampf.mjs";
 import { bildPfad, slug } from "./bilder.mjs";
 import { exportOeffnen } from "./export.mjs";
+import { bogenGesperrt } from "./tisch.mjs";
+import { startschutzAktiv } from "./handy.mjs";
 
 const { ActorSheetV2 } = foundry.applications.sheets;
 const SPEICHER_VERZOEGERUNG = 400;
@@ -45,10 +47,16 @@ export const REITER = [
   { id: "zauber", titel: "Zauber", icon: "fa-wand-sparkles" },
   { id: "ausruestung", titel: "Ausrüstung", icon: "fa-box-open" },
   { id: "persoenlich", titel: "Persönliches", icon: "fa-feather" },
-  // Entwicklung: Konto und Grad, für Charaktere aus dem Werkzeug dazu der Talentbaum (früher eigener Reiter „Lernbaum“)
+  // Entwicklung: Konto und Grad, für Charaktere aus dem Werkzeug dazu der Lernstern (einziger Lernweg)
   { id: "entwicklung", titel: "Entwicklung", icon: "fa-chart-line" },
-  { id: "werkzeug", titel: "Erschaffung & Lernen", icon: "fa-hammer", werkzeug: true },
+  { id: "werkzeug", titel: "Erschaffung & Lernen", kurz: "Erschaffung", icon: "fa-hammer", werkzeug: true },
 ];
+
+// Handy-Ansicht (module/handy.mjs): diese Reiter stehen in der Leiste unten, die übrigen unter „Mehr“.
+// Wer nicht zaubert (und keine Zauber hat), bekommt dort die Ausrüstung statt der Zauber.
+const HANDY_LEISTE = ["uebersicht", "fertigkeiten", "kampf", "zauber"];
+const HANDY_LEISTE_OHNE_ZAUBER = ["uebersicht", "fertigkeiten", "kampf", "ausruestung"];
+const handyAnsicht = () => document.documentElement.classList.contains("midgard-handy-aktiv");
 
 export class AbenteurerBogen extends ActorSheetV2 {
   static DEFAULT_OPTIONS = {
@@ -67,22 +75,41 @@ export class AbenteurerBogen extends ActorSheetV2 {
   #abgeglichen = false;
   #startZustand = null;
   #leiste = null;           // Statusleiste über dem Werkzeug
+  #lernmodus = null;        // Lernmodus (Handy): { beenden } solange der Bogen nur den Lern-Wizard zeigt
 
   get #verwaltet() { return !!this.actor.system.zustand; }
+
+  /**
+   * Tischmodus des Hauptmenüs (module/tisch.mjs): Nach der Erschaffung sind die Felder des Bogens für Spieler
+   * schreibgeschützt. Lernen und Grad bestätigen bleiben im Werkzeug offen; dessen Speichern fragt deshalb
+   * #darfSpeichern() statt isEditable.
+   */
+  get isEditable() { return bogenGesperrt(this.actor) ? false : super.isEditable; }
+  #darfSpeichern() { return super.isEditable; }
 
   // ---------------------------------------------------------------- Aufbau
   async _renderHTML() {
     const actor = this.actor, s = actor.system, items = [...actor.items];
     // Zustand von außen geändert (z. B. PP aus einem Würfelwurf): Werkzeug mit dem neuen Stand neu starten
     if (this.#werkzeug && !this.#ausstehend && s.zustand && s.zustand !== JSON.stringify(this.#werkzeug.zustand())) {
-      this.#werkzeug = null;
-      this.#werkzeugWurzel = null;
+      if (this.#werkzeug.korb?.offen()) {
+        // Lernkorb des Wizards offen: neuen Stand übernehmen und die Vormerkungen darauf wiederholen
+        const weg = this.#werkzeug.korb.neueBasis(JSON.parse(s.zustand));
+        if (weg.length) ui.notifications?.warn(`Midgard: Der Charakter wurde geändert. Nicht mehr bezahlbar und aus dem Lernjournal entfernt: ${weg.join("; ")}`);
+      } else {
+        this.#werkzeug = null;
+        this.#werkzeugWurzel = null;
+      }
     }
+    if (this.#lernmodus) return this.#lernmodusHTML();
     const reiter = REITER.filter((r) => !r.nur || r.nur(s, items));
     if (!reiter.some((r) => r.id === this.#reiter)) this.#reiter = "uebersicht";
     const wurzel = el("div", { class: ["ma-wurzel", "midgard-cmt", this.#verwaltet && "verwaltet"] });
     // Das Werkzeug ist kein gleichrangiger Reiter, sondern ein abgesetzter Knopf im Kopf
-    wurzel.append(this.#kopf(), el("nav", { class: "ma-reiter", role: "tablist" }, reiter.filter((r) => !r.werkzeug).map((r) =>
+    // (am Handy steht es mit Ausrüstung, Persönlichem und Entwicklung unter „Mehr“ in der Leiste unten)
+    const handy = handyAnsicht();
+    wurzel.append(this.#kopf());
+    if (!handy) wurzel.append(el("nav", { class: "ma-reiter", role: "tablist" }, reiter.filter((r) => !r.werkzeug).map((r) =>
       el("button", { type: "button", role: "tab", "data-reiter": r.id, class: r.id === this.#reiter ? "aktiv" : null, "aria-selected": String(r.id === this.#reiter), title: r.titel, onclick: () => this.#wechseln(r.id) },
         this.#reiterSymbol(r), el("span", { text: r.titel })))));
     const inhalt = el("div", { class: "ma-inhalt" });
@@ -91,29 +118,97 @@ export class AbenteurerBogen extends ActorSheetV2 {
       panel.append(...[].concat(await this[`_${r.id}`]?.(s, items) ?? []).filter((x) => x !== null && x !== undefined && x !== false));
       inhalt.append(panel);
     }
-    wurzel.append(inhalt);
+    // Handy: Kopf und Inhalt scrollen in einem eigenen Bereich, die Leiste steht als letztes Element fest
+    // darunter. Bewusst ohne position: fixed, das in Foundry vom Fensterinhalt abhängt und mitscrollen kann.
+    if (handy) wurzel.replaceChildren(el("div", { class: "ma-scroll" }, ...wurzel.children, inhalt), ...this.#handyLeiste(reiter));
+    else wurzel.append(inhalt);
     // Kopfzellen über Zahlenspalten ebenfalls rechtsbündig
     for (const t of wurzel.querySelectorAll("table.ma-tabelle")) {
       const zeile = [...t.querySelectorAll("tbody tr")].find((tr) => tr.children.length > 1);
       const koepfe = t.querySelectorAll("thead th");
       if (zeile) [...zeile.children].forEach((td, i) => { if (td.classList.contains("zahl")) koepfe[i]?.classList.add("zahl"); });
     }
+    if (handy) this.#tabellenBeschriften(wurzel);
     return wurzel;
   }
 
+  /**
+   * Handy: Leiste unten wie in Apps üblich, vier feste Reiter und „Mehr“ (Blatt von unten mit den übrigen
+   * Reitern samt „Erschaffung & Lernen“). Die Knöpfe tragen data-reiter wie die Reiter am PC.
+   */
+  #handyLeiste(reiter) {
+    const knopf = (r) => el("button", { type: "button", role: "tab", "data-reiter": r.id, class: r.id === this.#reiter ? "aktiv" : null, "aria-selected": String(r.id === this.#reiter), onclick: () => this.#wechseln(r.id) },
+      this.#reiterSymbol(r), el("span", { text: r.kurz ?? r.titel }));
+    const fest = this.#handyLeisteIds();
+    const mehr = reiter.filter((r) => !fest.includes(r.id));
+    const blatt = el("div", { class: "ma-mehr-blatt", role: "menu", "aria-label": "Weitere Bereiche" }, el("div", { class: "ma-mehr-griff", "aria-hidden": "true" }),
+      mehr.map((r) => el("button", { type: "button", role: "menuitem", "data-reiter": r.id, class: r.id === this.#reiter ? "aktiv" : null, onclick: () => { this.#mehrZeigen(false); this.#wechseln(r.id); } },
+        this.#reiterSymbol(r), el("span", { text: r.titel }), icon("fa-chevron-right", "ma-mehr-pfeil"))));
+    const mehrKnopf = el("button", { type: "button", class: "ma-mehr-knopf", "aria-haspopup": "menu", "aria-expanded": "false", onclick: () => this.#mehrZeigen() });
+    const leiste = el("nav", { class: "ma-reiter ma-reiter-handy", role: "tablist", "aria-label": "Bereiche des Bogens" }, reiter.filter((r) => fest.includes(r.id)).map(knopf), mehrKnopf);
+    this.#mehrKnopfFuellen(mehrKnopf);
+    const ebene = el("div", { class: "ma-mehr", hidden: true, onclick: (ev) => { if (ev.target === ev.currentTarget) this.#mehrZeigen(false); },
+      onkeydown: (ev) => { if (ev.key === "Escape") this.#mehrZeigen(false); } }, blatt);
+    return [leiste, ebene];
+  }
+
+  /** „Mehr“ zeigt den gewählten Reiter, wenn er dort liegt (z. B. „Erschaffung“), sonst „Mehr“. */
+  #mehrKnopfFuellen(k = this.element?.querySelector(".ma-mehr-knopf")) {
+    if (!k) return;
+    const r = REITER.find((x) => x.id === this.#reiter && !this.#handyLeisteIds().includes(x.id));
+    k.classList.toggle("aktiv", !!r);
+    k.replaceChildren(r ? this.#reiterSymbol(r) : icon("fa-ellipsis"), el("span", { text: r ? (r.kurz ?? r.titel) : "Mehr" }));
+  }
+
+  #handyLeisteIds() {
+    const zaubert = this.actor.system.abgeleitet?.kannZaubern || this.actor.items.some((i) => i.type === "zauber");
+    return zaubert ? HANDY_LEISTE : HANDY_LEISTE_OHNE_ZAUBER;
+  }
+
+  #mehrZeigen(an) {
+    const ebene = this.element?.querySelector(".ma-mehr");
+    if (!ebene) return;
+    const offen = an ?? ebene.hidden;
+    ebene.hidden = !offen;
+    this.element.querySelector(".ma-mehr-knopf")?.setAttribute("aria-expanded", String(offen));
+    if (offen) ebene.querySelector("button.aktiv, button")?.focus({ preventScroll: true });
+  }
+
+  /**
+   * Handy: Tabellen werden per CSS (handy.css) zu Listenzeilen. Dafür trägt jede Zelle ihren Spaltenkopf
+   * (data-label); der würfelbare bzw. wichtigste Wert der Zeile wird als ma-haupt hervorgehoben.
+   */
+  #tabellenBeschriften(wurzel) {
+    for (const t of wurzel.querySelectorAll("table.ma-tabelle, table.ma-boni")) {
+      const koepfe = [...t.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+      for (const tr of t.querySelectorAll("tbody tr")) {
+        let i = 0;
+        for (const td of tr.children) {
+          const name = koepfe[i] || td.querySelector("input[type=checkbox]")?.title || "";
+          if (td.tagName === "TD" && name) td.dataset.label = name;
+          i += Number(td.getAttribute("colspan")) || 1;
+        }
+        const haupt = tr.querySelector(":scope > td.stark") ?? [...tr.children].slice(1).find((td) => td.querySelector(":scope > a.ma-wurf"));
+        haupt?.classList.add("ma-haupt");
+      }
+    }
+  }
+
   _replaceHTML(result, content) {
-    const alt = content.querySelector(".ma-inhalt");
+    const alt = content.querySelector(".ma-scroll, .ma-inhalt");
     const scroll = alt ? alt.scrollTop : 0;
     content.replaceChildren(result);
-    const neu = content.querySelector(".ma-inhalt");
+    const neu = content.querySelector(".ma-scroll, .ma-inhalt");
     if (neu) neu.scrollTop = scroll;
   }
 
   async _onRender(context, options) {
     await super._onRender(context, options);
     const w = this.element;
+    w.classList.toggle("ma-lernmodus-aktiv", !!this.#lernmodus);
     this.#reiterInsBild();
     this.#breiteTabellen();
+    this.#schrittInsBild();
     if (!w.dataset.midgardEreignisse) {
       w.dataset.midgardEreignisse = "1";
       // Der Bogen ist ein <form>: Enter darf nichts absenden
@@ -124,6 +219,8 @@ export class AbenteurerBogen extends ActorSheetV2 {
       w.addEventListener("dragleave", (ev) => { if (!w.contains(ev.relatedTarget)) w.classList.remove("ma-ablage-aktiv"); });
       w.addEventListener("drop", (ev) => { w.classList.remove("ma-ablage-aktiv"); this.#ablegen(ev); });
       w.addEventListener("click", (ev) => this.#wurfKlick(ev));
+      // Handy: Das Werkzeug zeichnet Schritte selbst neu; danach den gewählten Schritt in der Leiste zeigen
+      w.addEventListener("click", (ev) => { if (ev.target.closest?.(".ma-werkzeug")) setTimeout(() => this.#schrittInsBild(), 0); });
       // Enter und Leertaste lösen Links mit Knopf-Rolle aus (Würfe, Einträge öffnen)
       w.addEventListener("keydown", (ev) => {
         const ziel = ev.target.closest?.('a[role="button"]');
@@ -133,12 +230,44 @@ export class AbenteurerBogen extends ActorSheetV2 {
       });
     }
     // Ältere Charaktere (nur Werkzeug-Zustand) einmal je Öffnen in die Bogenwerte übernehmen
-    if (!this.#abgeglichen && this.#verwaltet && this.isEditable && this.#werkzeug && !this.#sperren().nurLesen) {
+    if (!this.#abgeglichen && this.#verwaltet && this.#darfSpeichern() && this.#werkzeug && !this.#sperren().nurLesen) {
       this.#abgeglichen = true;
       const zustand = this.#werkzeug.zustand();
       await ausWerkzeug(this.actor, this.#werkzeug.auswertung(), zustand);
       this.render();
     }
+  }
+
+  /**
+   * Lernmodus der Handy-Ansicht (module/handy.mjs, Makro der Spielleitung): Der Bogen zeigt dann nur den
+   * Lern-Wizard, ohne Kopf und Reiter. beenden: was „Lernen beenden“ tut (ohne Angabe: zurück zum Bogen).
+   */
+  lernmodusSetzen(an, { beenden = null, zeichnen = true } = {}) {
+    this.#lernmodus = an ? { beenden: beenden ?? (() => this.lernmodusSetzen(false)) } : null;
+    if (an) this.#reiter = "entwicklung"; // Buchungen zeichnen den Bogen sofort neu (siehe #schreiben)
+    this.element?.classList.toggle("ma-lernmodus-aktiv", !!an);
+    if (zeichnen && this.rendered) this.render();
+  }
+  get imLernmodus() { return !!this.#lernmodus; }
+
+  /**
+   * Im Lernmodus übersteht der Wizard den Startschutz des Hauptmenüs, der beim Betreten der Welt von selbst
+   * geöffnete Bögen schließt (siehe startschutzAktiv in module/handy.mjs). Danach schließt er wie jeder Bogen.
+   */
+  async close(options = {}) {
+    if (this.#lernmodus && !options?.midgard && startschutzAktiv()) return this;
+    return super.close(options);
+  }
+
+  #lernmodusHTML() {
+    const inhalt = el("div", { class: "ma-inhalt" });
+    if (!game.settings.get(SYSTEM_ID, "kodexImportiert")) inhalt.append(this.#werkzeugGesperrt());
+    else if (!this.#verwaltet) inhalt.append(el("p", { class: "info", text: "Dieser Charakter ist nicht mit „Erschaffung & Lernen“ angelegt. Lernen am Handy geht nur mit Charakteren aus dem Werkzeug; die Spielleitung trägt die Werte dann von Hand ein." }));
+    else {
+      if (!this.#werkzeugWurzel) this.#werkzeugStarten();
+      inhalt.append(this.#werkzeug.lernwizard({ beenden: () => this.#lernmodus?.beenden() }));
+    }
+    return el("div", { class: ["ma-wurzel", "midgard-cmt", "ma-lernmodus", this.#verwaltet && "verwaltet"] }, inhalt);
   }
 
   /** Reiter von außen wählen (Handy-Ansicht); zeichnen: false, wenn ohnehin gleich gerendert wird. */
@@ -150,10 +279,13 @@ export class AbenteurerBogen extends ActorSheetV2 {
   #wechseln(id) {
     this.#reiter = id;
     if (id === "werkzeug" && !this.#werkzeugWurzel) { this.render(); return; }
-    if (id === "entwicklung" && this.element?.querySelector('[data-panel="entwicklung"] .ma-lernbaum-platz')) { this.render(); return; }
+    if (id === "entwicklung" && this.element?.querySelector('[data-panel="entwicklung"] .ma-lernstern-platz')) { this.render(); return; }
     if (this.#veraltet && id !== "werkzeug") { this.#veraltet = false; this.render(); return; }
     for (const b of this.element.querySelectorAll("button[data-reiter]")) { const an = b.dataset.reiter === id; b.classList.toggle("aktiv", an); b.setAttribute("aria-selected", String(an)); }
     for (const p of this.element.querySelectorAll(".ma-panel")) p.classList.toggle("aktiv", p.dataset.panel === id);
+    this.#mehrKnopfFuellen();
+    // Handy: neuer Reiter beginnt oben (die Seite scrollt als Ganzes)
+    this.element.querySelector(".ma-scroll")?.scrollTo({ top: 0 });
     this.#reiterInsBild();
     this.#breiteTabellen();
   }
@@ -165,6 +297,17 @@ export class AbenteurerBogen extends ActorSheetV2 {
     for (const t of w.querySelectorAll(".ma-panel.aktiv table")) {
       t.classList.remove("ma-breit");
       t.classList.toggle("ma-breit", t.scrollWidth > (t.parentElement?.clientWidth ?? Infinity) + 1);
+    }
+  }
+
+  /** Handy: Schrittleiste des Werkzeugs ist wischbar; den gewählten Schritt sichtbar halten (nur waagerecht). */
+  #schrittInsBild() {
+    if (!this.element?.classList.contains("midgard-handy")) return;
+    for (const leiste of this.element.querySelectorAll(".ma-werkzeug .seitenleiste ol")) {
+      const aktiv = leiste.querySelector("button.aktiv");
+      if (!aktiv || leiste.scrollWidth <= leiste.clientWidth) continue;
+      const links = aktiv.offsetLeft - leiste.offsetLeft;
+      leiste.scrollLeft = Math.max(0, links - (leiste.clientWidth - aktiv.offsetWidth) / 2);
     }
   }
 
@@ -213,6 +356,7 @@ export class AbenteurerBogen extends ActorSheetV2 {
     if (!z || z.closest(".ma-werkzeug")) return;
     ev.preventDefault();
     ev.stopPropagation();
+    if (bogenGesperrt(this.actor)) return; // Tischmodus: gewürfelt wird am Tisch
     if (!this.actor.isOwner) return ui.notifications.warn("Nur wer diese Figur führt, kann für sie würfeln.");
     const a = this.actor, s = a.system, d = s.abgeleitet, ohneDialog = ev.shiftKey;
     const item = z.dataset.item ? a.items.get(z.dataset.item) : null;
@@ -259,15 +403,32 @@ export class AbenteurerBogen extends ActorSheetV2 {
     ev.preventDefault();
     let daten;
     try { daten = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
-    if (daten?.type !== "Item" || !this.isEditable) return;
-    const item = await fromUuid(daten.uuid);
-    if (!item || item.parent === this.actor) return;
+    if (daten?.type !== "Item") return;
+    return this.ausKompendiumHinzufuegen(daten.uuid);
+  }
+
+  /**
+   * Ob der Bogen Einträge dieses Typs aus dem Kompendium aufnimmt (Knopf „Hinzufügen“ im Kompendium-Browser).
+   * Fertigkeiten und Zauber eines vom Werkzeug verwalteten Charakters werden im Werkzeug gelernt.
+   */
+  nimmtAuf(typ) {
+    return !!this.isEditable && !(this.#verwaltet && ["fertigkeit", "waffenfertigkeit", "zauber"].includes(typ));
+  }
+
+  /**
+   * Eintrag aus dem Kompendium hinzufügen, wie beim Ablegen auf den Bogen (Regelprüfung, Anzahl erhöhen).
+   * Auch für den Knopf im Kompendium-Browser, weil Ziehen am Handy nicht geht. Gibt true zurück, wenn etwas hinzukam.
+   */
+  async ausKompendiumHinzufuegen(uuid) {
+    if (!this.isEditable) return false;
+    const item = await fromUuid(uuid);
+    if (!item || item.parent === this.actor) return false;
     const grund = this.#ablehnung(item);
-    if (grund) return ui.notifications.warn(grund);
+    if (grund) { ui.notifications.warn(grund); return false; }
     const s = this.actor.system;
     if (item.type === "rasse" || item.type === "typ") return this.#rasseOderTyp(item);
     const vorhanden = this.actor.items.find((i) => i.type === item.type && i.name === item.name);
-    if (vorhanden && item.type === "gegenstand") { await vorhanden.update({ "system.anzahl": (vorhanden.system.anzahl || 0) + 1 }); return this.#nachAblage(item); }
+    if (vorhanden && item.type === "gegenstand") { await vorhanden.update({ "system.anzahl": (vorhanden.system.anzahl || 0) + 1 }); this.#nachAblage(item); return true; }
     const neu = item.toObject();
     delete neu._id;
     if (item.type === "waffe") {
@@ -276,6 +437,7 @@ export class AbenteurerBogen extends ActorSheetV2 {
     }
     await this.actor.createEmbeddedDocuments("Item", [neu]);
     this.#nachAblage(item);
+    return true;
   }
 
   /** Nach dem Ablegen in den Reiter wechseln, in dem der Eintrag erscheint, und kurz bestätigen. */
@@ -791,29 +953,34 @@ export class AbenteurerBogen extends ActorSheetV2 {
     const protokoll = (s.protokoll ?? []).length
       ? el("ol", { class: "ma-protokoll" }, s.protokoll.slice(0, 50).map((e) => el("li", {}, el("small", { text: e.zeit ? new Date(e.zeit).toLocaleString("de-DE") : "" }), " ", e.text)))
       : el("p", { class: "info", text: "Noch keine Buchungen." });
-    const baum = this.#talentbaum();
+    const baum = this.#lernstern();
     const nachschlagen = el("div", { class: "ma-raster-zwei" }, karte("Gradtabelle", "ma-k-grad", tabelle), karte("Protokoll", "ma-k-protokoll", protokoll));
     return [
       karte("Erfahrung und Grad", "ma-k-konto", konto, eingabe,
         this.#verwaltet ? el("p", { class: "info" }, "Grad bestätigen, Gold buchen und alles mit Kosten: ", el("button", { type: "button", class: "ma-knopf", onclick: () => this.#wechseln("werkzeug") }, icon("fa-hammer"), " Erschaffung & Lernen")) : null),
       baum,
-      // mit Talentbaum stehen Gradtabelle und Protokoll zum Aufklappen darunter, sonst offen
+      // mit Lernstern stehen Gradtabelle und Protokoll zum Aufklappen darunter, sonst offen
       baum ? el("details", { class: "ma-nachschlagen" }, el("summary", { text: "Gradtabelle und Protokoll" }), nachschlagen) : nachschlagen,
     ].filter(Boolean);
   }
 
   /**
-   * Talentbaum: die Lerntabelle des Abenteurertyps als Baum (aus dem Werkzeug), zuerst nur das jetzt
-   * Lernbare. Klick auf einen leuchtenden Knoten fragt nach und bucht; der Bogen zeichnet sich danach neu.
-   * Nur für Charaktere aus dem Werkzeug nach dem Kodex-Import.
+   * Lernstern: die Lerntabelle des Abenteurertyps als Stern aus Perlenketten (aus dem Werkzeug), der
+   * einzige Lernweg. Eine Perle öffnet das Lernfenster, das nachfragt und bucht; der Bogen zeichnet sich
+   * danach neu. Nur für Charaktere aus dem Werkzeug nach dem Kodex-Import.
    */
-  #talentbaum() {
+  #lernstern() {
     if (!this.#verwaltet || !game.settings.get(SYSTEM_ID, "kodexImportiert")) return null;
     // aufwendig: nur aufbauen, wenn der Reiter offen ist; #wechseln zeichnet beim Öffnen nach
-    if (this.#reiter !== "entwicklung") return el("div", { class: "ma-lernbaum-platz" });
+    if (this.#reiter !== "entwicklung") return el("div", { class: "ma-lernstern-platz" });
     if (!this.#werkzeugWurzel) this.#werkzeugStarten();
-    const baum = this.#werkzeug?.lernbaum?.();
-    return baum ? karte("Talentbaum", "ma-k-lernbaum", baum) : null;
+    // Handy: Liste in Schritten statt des Sterns, der auf dem kleinen Bildschirm nicht zu überblicken ist
+    if (document.documentElement.classList.contains("midgard-handy-aktiv")) {
+      const wizard = this.#werkzeug?.lernwizard?.();
+      return wizard ? karte("Lernen", "ma-k-lernwizard", wizard) : null;
+    }
+    const stern = this.#werkzeug?.lernstern?.();
+    return stern ? karte("Lernstern", "ma-k-lernstern", stern) : null;
   }
 
   async _werkzeug() {
@@ -829,7 +996,7 @@ export class AbenteurerBogen extends ActorSheetV2 {
     this.#leiste = el("div", { class: "ma-werkzeug-leiste", role: "status" }, icon("fa-hammer"), el("span", { class: "ma-werkzeug-stand" }),
       this.#uebergabeElement(),
       this.#freigabeElement(),
-      el("button", { type: "button", class: "ma-knopf", onclick: () => this.#wechseln("uebersicht") }, icon("fa-arrow-left"), " Zurück zum Bogen"));
+      el("button", { type: "button", class: "ma-knopf ma-zurueck-knopf", onclick: () => this.#wechseln("uebersicht") }, icon("fa-arrow-left"), " Zurück zum Bogen"));
     this.#leisteAktualisieren(this.#werkzeug.auswertung());
     return [
       this.#leiste,
@@ -870,6 +1037,13 @@ export class AbenteurerBogen extends ActorSheetV2 {
    * für sie abgeschlossen. nurLesen: dieser Client speichert nichts.
    */
   #sperren() {
+    const sperre = this.#grundSperren();
+    // Tischmodus: Erschaffungswerte nicht mehr ändern; Lernen und Grad bestätigen gehen weiter (sofern nicht anders gesperrt)
+    if (bogenGesperrt(this.actor) && !sperre.erschaffung) sperre.erschaffung = "Am Tisch bleiben die Werte der Erschaffung, wie sie sind. Lernen, Steigern und Grad bestätigen gehen weiter.";
+    return sperre;
+  }
+
+  #grundSperren() {
     const phase = this.#phase;
     if (phase === "sl" && !game.user.isGM) {
       const text = "Die Spielleitung trägt gerade die gewürfelten Werte ein. Sobald sie übergibt, geht es hier mit den Fertigkeiten weiter.";
@@ -1017,7 +1191,7 @@ export class AbenteurerBogen extends ActorSheetV2 {
 
   // ---------------------------------------------------------------- Speichern aus dem Werkzeug
   #vormerken(zustand, auswertung) {
-    if (!this.isEditable) return;
+    if (!this.#darfSpeichern()) return;
     // unveränderten Anfangsstand nicht speichern: Öffnen allein macht den Charakter nicht „verwaltet“
     // Speicherung während des Starts ignorieren (der Abgleich in _onRender übernimmt verwaltete Werte)
     if (this.#startZustand === "startet") return;

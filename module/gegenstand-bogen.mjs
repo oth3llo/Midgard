@@ -2,6 +2,7 @@
 // verschachtelte Regeldaten (Startlisten, Lerneinheiten usw.) werden nur angezeigt.
 import { FELDNAMEN, SYSTEM_ID, detailText } from "./kategorien.mjs";
 import { REGEL_PACK } from "./verlinken.mjs";
+import { bogenGesperrt, nurLesen } from "./tisch.mjs";
 
 const { ItemSheetV2 } = foundry.applications.sheets;
 
@@ -39,6 +40,12 @@ export class GegenstandBogen extends ItemSheetV2 {
   };
 
   #textBearbeiten = false;
+
+  /** Tischmodus: Gegenstände der Spieler nur zum Nachsehen (außer während der Erschaffung ihres Abenteurers). */
+  get isEditable() {
+    const gesperrt = this.item?.actor ? bogenGesperrt(this.item.actor) : nurLesen();
+    return gesperrt ? false : super.isEditable;
+  }
   #reiter = "beschreibung";   // beim Öffnen immer „Beschreibung“
 
   async close(options) { this.#reiter = "beschreibung"; this.#textBearbeiten = false; return super.close(options); }

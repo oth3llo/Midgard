@@ -1,5 +1,5 @@
 // Datenmodelle der Gegenstandstypen. Die Felder entsprechen den Einträgen, die
-// foundry/kompendium_erzeugen.mjs aus den geprüften Regeldaten erzeugt.
+// system/foundry/kompendium_erzeugen.mjs aus den geprüften Regeldaten erzeugt.
 
 const f = () => foundry.data.fields;
 const text = (initial = "") => new (f().StringField)({ required: true, blank: true, initial });

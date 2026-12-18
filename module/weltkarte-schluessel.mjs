@@ -94,6 +94,17 @@ export async function schluesselText(doc) {
 /** Schlüssel (32 Byte) aus dem Seitentext eines PDF-Dokuments (pdf.js). */
 export async function schluesselAusPdf(doc) { return sha256(utf8(await schluesselText(doc))); }
 
+/** Schlüssel (32 Byte) aus dem Text beliebiger Seiten eines anderen Buches (z. B. Tabellensammlung); wirft bei zu wenigen Seiten. */
+export async function schluesselAusSeiten(doc, seiten, kennung) {
+  if (doc.numPages < Math.max(...seiten)) throw new Error("PDF hat zu wenige Seiten");
+  const teile = [];
+  for (const n of seiten) {
+    const inhalt = await (await doc.getPage(n)).getTextContent();
+    teile.push(norm(inhalt.items.map((i) => i.str ?? "").join("")));
+  }
+  return sha256(utf8(kennung + teile.join("|")));
+}
+
 /** Objekt verschlüsseln (für das Erzeuger-Skript). */
 export function verschluesseln(schluessel, objekt) {
   const nonce = crypto.getRandomValues(new Uint8Array(16));
