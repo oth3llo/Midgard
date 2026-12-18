@@ -29,6 +29,31 @@ const SCHLAGWORTE = {
 };
 const leer = (v) => v === "" || v === null || v === undefined || (Array.isArray(v) && !v.length) || (typeof v === "object" && !Array.isArray(v) && !Object.values(v).some((x) => x !== null && x !== "" && x !== 0));
 
+/**
+ * Texte aus Regelwerken und Kompendien (Name, Beschreibung, Quelle) ändert nur die Spielleitung, unabhängig vom
+ * Tischmodus. Spieler schreiben nur in eigene Gegenstände, die sie mit „Neuer Gegenstand“ selbst angelegt haben.
+ */
+export const TEXTFELDER = ["name", "system.beschreibung", "system.quelle"];
+export const textGesperrt = (item) => !game.user?.isGM && !item?.getFlag?.(SYSTEM_ID, "eigen");
+
+/** Absicherung für alle Wege (Bogen, Ziehen, Makro): gesperrte Textfelder aus der Änderung eines Spielers entfernen. */
+export function textSperreEinrichten() {
+  Hooks.on("preUpdateItem", (item, aenderung, _optionen, userId) => {
+    if (userId !== game.user.id || !textGesperrt(item)) return;
+    const flach = foundry.utils.flattenObject(aenderung);
+    const verboten = Object.keys(flach).filter((k) => TEXTFELDER.includes(k) && foundry.utils.getProperty(item, k) !== flach[k]);
+    if (!verboten.length) return;
+    for (const k of TEXTFELDER) {
+      if (k === "name") delete aenderung.name;
+      else { delete aenderung.system?.[k.slice(7)]; delete aenderung[k]; }
+    }
+    ui.notifications?.warn("Texte aus Regelwerk und Kompendium ändert nur die Spielleitung.");
+    // Bleibt außer der Kennung nichts übrig, die Änderung ganz verwerfen
+    const rest = Object.entries(foundry.utils.flattenObject(aenderung)).filter(([k, v]) => k !== "_id" && !(v && typeof v === "object" && !Object.keys(v).length));
+    if (!rest.length) return false;
+  });
+}
+
 const TextEditorKlasse = () => foundry.applications?.ux?.TextEditor?.implementation ?? globalThis.TextEditor;
 
 export class GegenstandBogen extends ItemSheetV2 {
@@ -53,6 +78,7 @@ export class GegenstandBogen extends ItemSheetV2 {
   async _renderHTML() {
     const item = this.item;
     const bearbeitbar = this.isEditable;
+    const texteBearbeitbar = bearbeitbar && !textGesperrt(item);
     const felder = item.system.schema?.fields ?? {};
     // gleiche Gestaltung wie der Charakterbogen
     const wurzel = el("div", { class: "mg-wurzel midgard-cmt" });
@@ -62,7 +88,7 @@ export class GegenstandBogen extends ItemSheetV2 {
     wurzel.append(el("header", { class: "mg-kopf karte" },
       el("img", { src: item.img, alt: "", class: "mg-bild" }),
       el("div", { class: "mg-kopf-text" },
-        bearbeitbar ? el("input", { type: "text", name: "name", value: item.name, "aria-label": "Name" }) : el("h2", { text: item.name }),
+        texteBearbeitbar ? el("input", { type: "text", name: "name", value: item.name, "aria-label": "Name" }) : el("h2", { text: item.name }),
         el("p", { class: "mg-schlagworte" }, el("span", { class: "mg-schlagwort mg-typ", text: game.i18n.localize(`TYPES.Item.${item.type}`) }), schlagworte))));
 
     // Werte zweispaltig; Reihenfolge aus dem Datenmodell. Gesperrt ohne leere Felder und ohne die Schlagwörter.
@@ -74,7 +100,7 @@ export class GegenstandBogen extends ItemSheetV2 {
       const lang = !bearbeitbar && String(detailText(schluessel, wert)).length > 40;
       felderListe.append(el("div", { class: lang ? "mg-feld breit" : "mg-feld" }, el("dt", { text: FELDNAMEN[schluessel] ?? schluessel }), el("dd", {}, this.#eingabe(schluessel, wert, feld, bearbeitbar))));
     }
-    if (bearbeitbar && felder.quelle) felderListe.append(el("div", { class: "mg-feld" }, el("dt", { text: FELDNAMEN.quelle ?? "Quelle" }), el("dd", {}, this.#eingabe("quelle", item.system.quelle, felder.quelle, true))));
+    if (texteBearbeitbar && felder.quelle) felderListe.append(el("div", { class: "mg-feld" }, el("dt", { text: FELDNAMEN.quelle ?? "Quelle" }), el("dd", {}, this.#eingabe("quelle", item.system.quelle, felder.quelle, true))));
     // drei Reiter: Beschreibung (Standard), Details (Werte), Regelwerk (Fundstelle und Regelseiten)
     const REITER = [["beschreibung", "Beschreibung", "fa-feather"], ["details", "Details", "fa-list"], ["regelwerk", "Regelwerk", "fa-book"]];
     const nav = el("nav", { class: "mg-reiter", role: "tablist" });
@@ -94,12 +120,12 @@ export class GegenstandBogen extends ItemSheetV2 {
     // Beschreibung immer formatiert anzeigen; Bearbeiten (HTML) nur auf Knopfdruck, danach wieder die Ansicht
     const kopfzeile = el("div", { class: "mg-beschreibung-kopf" }, el("h3", { text: FELDNAMEN.beschreibung }));
     const beschreibung = el("div", { class: "mg-beschreibung" }, kopfzeile);
-    if (bearbeitbar) {
+    if (texteBearbeitbar) {
       const knopf = el("button", { type: "button", class: "mg-text-knopf", text: this.#textBearbeiten ? "Fertig" : "Text bearbeiten" });
       knopf.addEventListener("click", () => { this.#textBearbeiten = !this.#textBearbeiten; this.render(); });
       kopfzeile.append(knopf);
     }
-    if (bearbeitbar && this.#textBearbeiten) {
+    if (texteBearbeitbar && this.#textBearbeiten) {
       const ta = el("textarea", { name: "system.beschreibung", rows: "12" });
       ta.value = item.system.beschreibung ?? "";
       beschreibung.append(el("p", { class: "mg-leer", text: "HTML: Absätze mit <p>…</p>, fett mit <strong>…</strong>." }), ta);

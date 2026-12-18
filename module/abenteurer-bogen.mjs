@@ -858,7 +858,7 @@ export class AbenteurerBogen extends ActorSheetV2 {
   async _ausruestung(s, items) {
     const sachen = items.filter((i) => i.type === "gegenstand");
     const neu = async () => {
-      const [doc] = await this.actor.createEmbeddedDocuments("Item", [{ name: "Neuer Gegenstand", type: "gegenstand", img: "icons/svg/item-bag.svg" }]);
+      const [doc] = await this.actor.createEmbeddedDocuments("Item", [{ name: "Neuer Gegenstand", type: "gegenstand", img: "icons/svg/item-bag.svg", flags: { [SYSTEM_ID]: { eigen: true } } }]); // eigen: Texte darf auch der Spieler schreiben
       doc?.sheet.render({ force: true });
     };
     return [

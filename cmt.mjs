@@ -11,7 +11,7 @@ import { GEGENSTAND_MODELLE } from "./module/datenmodelle.mjs";
 import { einstellungRegistrieren as textFormatRegistrieren, texteUmstellen, kaestenAufwerten } from "./module/textformat.mjs";
 import { einstellungenRegistrieren, kompendienAufbauen, kompendienOhnePdf, kodexImportiertPruefen, KOMPENDIUM_STAND } from "./module/kompendien.mjs";
 import { KompendiumBrowser, knopfEinbauen } from "./module/browser.mjs";
-import { GegenstandBogen } from "./module/gegenstand-bogen.mjs";
+import { GegenstandBogen, textSperreEinrichten } from "./module/gegenstand-bogen.mjs";
 import { AbenteurerDaten } from "./module/akteur.mjs";
 import { AbenteurerBogen } from "./module/abenteurer-bogen.mjs";
 import { GegnerDaten, GegnerBogen, tokenHookEinrichten, gegnerAuswuerfeln, einstellungenRegistrieren as gegnerEinstellungen } from "./module/gegner.mjs";
@@ -50,6 +50,7 @@ Hooks.once("init", () => {
     makeDefault: true,
     label: "MIDGARD.GegenstandBogen",
   });
+  textSperreEinrichten(); // Texte aus Regelwerk und Kompendium nur für die Spielleitung
   systemEinstellungen(); // zuerst, damit sie oben in den Spieleinstellungen stehen
   einstellungenRegistrieren();
   wurfEinstellungen();
