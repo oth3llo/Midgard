@@ -2,7 +2,7 @@
   "id": "midgard5-cmt",
   "title": "Midgard 5",
   "description": "Midgard 5 für Foundry VTT: Charakterbogen mit Reitern, Erfolgs-, Widerstands- und Prüfwürfe, Kampf mit Abwehraufforderung, Regeldaten als Kompendien mit Browser, Charaktererschaffung nach dem Kodex und Lernen im Spielverlauf. Inoffiziell, für den privaten Gebrauch.",
-  "version": "0.14.7",
+  "version": "0.14.8",
   "compatibility": {
     "minimum": "14",
     "verified": "14.370",
@@ -12,7 +12,7 @@
     "cmt.mjs"
   ],
   "styles": [
-    "styles/cmt-0d6b1a6f33.css"
+    "styles/cmt-dda623e3a4.css"
   ],
   "languages": [
     {
@@ -93,5 +93,5 @@
   "secondaryTokenAttribute": "ap",
   "url": "https://github.com/oth3llo/Midgard",
   "manifest": "https://raw.githubusercontent.com/oth3llo/Midgard/main/system.json",
-  "download": "https://raw.githubusercontent.com/oth3llo/Midgard/main/pakete/midgard5-cmt-0.14.7.zip"
+  "download": "https://raw.githubusercontent.com/oth3llo/Midgard/main/pakete/midgard5-cmt-0.14.8.zip"
 }

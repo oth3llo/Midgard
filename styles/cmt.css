@@ -1210,7 +1210,8 @@ button.midgard-thema-kachel.aktiv { border-color: var(--akzent); box-shadow: 0 0
 .midgard-ep-anlass input, .midgard-ep-alle input { margin-left: 6px; }
 /* Handy-Ansicht (module/handy.mjs): Bogen bildschirmfüllend, Fensterrahmen schlank, Foundry-Oberfläche dahinter verborgen */
 html.midgard-handy-aktiv :is(#interface, #ui-left, #ui-right, #ui-top, #ui-bottom, #hotbar, #players, #navigation, #controls, #sidebar) { display: none !important; }
-.application.midgard-handy { position: fixed !important; inset: 0 !important; left: 0 !important; top: 0 !important; width: 100vw !important; height: 100dvh !important; max-width: none; max-height: none; margin: 0; border-radius: 0; transform: none !important; }
+/* min-width/min-height: Foundrys Fenster (z. B. Journale) bringen Mindestmaße mit, die sonst „width: 100vw“ schlagen */
+.application.midgard-handy { position: fixed !important; inset: 0 !important; left: 0 !important; top: 0 !important; width: 100vw !important; height: 100dvh !important; min-width: 0 !important; min-height: 0 !important; max-width: 100vw !important; max-height: none; margin: 0; border-radius: 0; transform: none !important; }
 .application.midgard-handy .window-header { min-height: 36px; padding: 0 6px; }
 .application.midgard-handy .window-resize-handle { display: none; }
 .midgard-handy .ma-kopf { padding: 8px 10px; gap: 8px; }
@@ -2701,6 +2702,7 @@ html.midgard-app .midgard-journal-handy :is(.journal-entry-content, .journal-ent
   flex: 1 1 auto; min-width: 0; min-height: 0; width: auto; max-width: none; margin: 0;
   overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
 }
+html.midgard-app .midgard-journal-handy :is(.window-content, .journal-entry-page, .journal-page-content) { min-width: 0 !important; max-width: 100%; }
 html.midgard-app .midgard-journal-handy .journal-entry-pages { padding: 12px 16px calc(24px + var(--unten)); }
 html.midgard-app .midgard-journal-handy .journal-entry-page { font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
 html.midgard-app .midgard-journal-handy .journal-entry-page .journal-page-content { max-width: none; }
