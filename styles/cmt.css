@@ -1069,7 +1069,7 @@ div.midgard-kasten p { margin: 2px 0; }
 .midgard-abenteurer .ma-werkzeug-stand { flex: 1; min-width: 0; }
 .midgard-abenteurer .ma-werkzeug-leiste .ma-knopf { flex: none; }
 /* gesperrte Felder: Schloss beim Darüberfahren */
-.midgard-abenteurer .verwaltet .ma-wert[title]:hover::after { content: "\f023"; font-family: "Font Awesome 6 Free", "Font Awesome 6 Pro"; font-weight: 900; font-size: .7em; margin-left: 4px; color: var(--leise); }
+.midgard-abenteurer .verwaltet .ma-wert[title]:hover::after { content: "\f023"; font-family: "Font Awesome 7 Pro", "Font Awesome 7 Free", "Font Awesome 6 Pro", "Font Awesome 6 Free"; font-weight: 900; font-size: .7em; margin-left: 4px; color: var(--leise); }
 
 /* ---------------------------------------------------------------- Typografie und Ausrichtung */
 /* Pixelschrift nur für Überschriften und Reiter; kleine Tabellenköpfe in der Grundschrift fett */
@@ -1100,7 +1100,7 @@ div.midgard-kasten p { margin: 2px 0; }
 /* Fundstelle als Marke über dem Text */
 .midgard-regelwerk .journal-page-content > .midgard-fundstelle { order: -1; align-self: flex-end; margin: 0 0 8px; padding: 1px 8px; border: 2px solid var(--linie); background: var(--flaeche); color: var(--leise); font-size: 12px; opacity: 1; }
 .midgard-regelwerk .journal-page-content > .midgard-fundstelle em { font-style: normal; }
-.midgard-regelwerk .journal-page-content > .midgard-fundstelle::before { content: "\f02d"; font-family: "Font Awesome 6 Free", "Font Awesome 6 Pro"; font-weight: 900; margin-right: 6px; }
+.midgard-regelwerk .journal-page-content > .midgard-fundstelle::before { content: "\f02d"; font-family: "Font Awesome 7 Pro", "Font Awesome 7 Free", "Font Awesome 6 Pro", "Font Awesome 6 Free"; /* Foundry 14 bringt Font Awesome 7 mit */ font-weight: 900; margin-right: 6px; }
 
 /* Blöcke der Regeltexte, auch in Gegenstandsbögen und im Kompendium-Browser */
 :is(.midgard-regelwerk, .midgard-gegenstand, .midgard-browser) table.midgard-tabelle { border: 2px solid var(--rand); background: var(--flaeche); font-size: 14px; }
@@ -2704,12 +2704,15 @@ html.midgard-app .midgard-journal-handy :is(.journal-entry-content, .journal-ent
 }
 html.midgard-app .midgard-journal-handy :is(.window-content, .journal-entry-page, .journal-page-content) { min-width: 0 !important; max-width: 100%; }
 html.midgard-app .midgard-journal-handy .journal-entry-pages { padding: 12px 16px calc(24px + var(--unten)); }
-html.midgard-app .midgard-journal-handy .journal-entry-page { font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
+/* Umbrüche: Silbentrennung im Fließtext (lang="de" setzt journalHandy), Wörter nur zerlegen, wenn eines allein
+   nicht in die Zeile passt; Verweise trennen nur zwischen ihren Wörtern und behalten auf jeder Zeile ihren Rahmen */
+html.midgard-app .midgard-journal-handy .journal-entry-page { font-size: 16px; line-height: 1.55; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 8 4 3; text-wrap: pretty; }
+html.midgard-app .midgard-journal-handy .journal-entry-page :is(h1, h2, h3, h4) { -webkit-hyphens: manual; hyphens: manual; text-wrap: balance; }
 html.midgard-app .midgard-journal-handy .journal-entry-page .journal-page-content { max-width: none; }
 html.midgard-app .midgard-journal-handy .journal-entry-page .journal-page-header h1 { font-size: 1.6em; }
 html.midgard-app .midgard-journal-handy .journal-entry-page :is(img, video, table) { max-width: 100%; height: auto; }
 html.midgard-app .midgard-journal-handy .journal-entry-page table { display: block; overflow-x: auto; }
-html.midgard-app .midgard-journal-handy .journal-page-content a.content-link { white-space: normal; }
+html.midgard-app .midgard-journal-handy .journal-page-content a.content-link { white-space: normal; overflow-wrap: break-word; -webkit-hyphens: none; hyphens: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 html.midgard-app .midgard-journal-handy .midgard-journal-wahl {
   flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px 8px;
   background: var(--grund); border-bottom: 1px solid var(--linie);

@@ -230,6 +230,7 @@ export function journalHandy(app, element) {
 
   const inhalt = fenster.querySelector(".window-content");
   if (!inhalt) return;
+  inhalt.setAttribute("lang", "de"); // Silbentrennung im Fließtext (handy.css), die Texte sind deutsch
   inhalt.querySelector(":scope > .midgard-journal-wahl")?.remove();
   const seiten = [...(app.document?.pages?.contents ?? [])]
     .filter((p) => p.testUserPermission?.(game.user, "OBSERVER") ?? true)
